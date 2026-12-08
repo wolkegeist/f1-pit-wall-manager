@@ -45,7 +45,7 @@ Colour logos from the same site: source SVGs in `img/teams/svg/<id>.svg`, render
 
 ## Cars
 
-`cars/<id>-left.avif`: 2026 car side views from the same site.
+`cars/<id>-left.avif`: 2026 car side views from the same site (originals). `cars/<id>-left.webp`: trimmed, 1600 px wide, shown on the Car screen.
 
 ## Rights
 

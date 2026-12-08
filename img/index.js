@@ -1,2 +1,2 @@
-/* Local images bundled with the repo (not part of the shared artifact). Driver images from F1_2026_Transparent_PNG; team logos from turn1visuals colour SVGs (img/teams/svg). */
-window.PITWALL_DEFAULT_IMG={"d": ["ver", "ant", "rus", "nor", "ham", "lec", "pia", "had", "law", "lin", "gas", "col", "bea", "cam", "hul", "bor", "sai", "alb", "alo", "str", "per", "bot"], "t": ["mer", "fer", "rbr", "mcl", "rb", "alp", "has", "aud", "wil", "amr", "cad"]};
+/* Local images bundled with the repo Driver images from F1_2026_Transparent_PNG; team logos from turn1visuals colour SVGs (img/teams/svg). */
+window.PITWALL_DEFAULT_IMG={"c": ["mer", "fer", "rbr", "mcl", "rb", "alp", "has", "aud", "wil", "amr", "cad"], "d": ["ver", "ant", "rus", "nor", "ham", "lec", "pia", "had", "law", "lin", "gas", "col", "bea", "cam", "hul", "bor", "sai", "alb", "alo", "str", "per", "bot"], "t": ["mer", "fer", "rbr", "mcl", "rb", "alp", "has", "aud", "wil", "amr", "cad"]};
