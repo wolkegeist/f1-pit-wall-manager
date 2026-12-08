@@ -28,6 +28,12 @@ curl -LO https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circui
 python3 build_tracks.py f1-circuits.geojson tracks.js
 ```
 
+## Bundled images (`img/`)
+
+`img/teams/<teamId>.png` (white team marks, 96 px), `img/drivers/<driverId>.png` (256 px head crops used as avatars) and `img/drivers/full/<driverId>.webp` (full-body cutouts, 1000 px tall) are named by game id. `img/index.js` lists them, and the game shows them whenever you have not uploaded your own image for that team or driver. Images you upload on the Team management screen still take priority.
+
+These files come from the official F1 media site and belong to Formula 1 and the teams. They are kept here for personal use only: keep this repository private and do not publish them with the game. Without the `img/` folder the game falls back to team-colour badges and initials.
+
 ## Team logos and driver photos (optional)
 
 The game lets you upload your own logo and photo for each team and driver. To fill them in quickly, `tools/fetch-images.js` downloads freely licensed images from Wikimedia Commons (found through Wikidata and Wikipedia) for the grid in `index.html`. It needs Node 18 or newer and no packages:
