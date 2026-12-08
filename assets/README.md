@@ -25,11 +25,22 @@ Graphic resources for the game. Ky uploads artwork here; code reads it from thes
 
 ## Fonts
 
-turn1visuals lists fonts under a "Fonts" tab that is rendered in the browser; the names were not captured yet.
-F1's own typeface (Formula1 Display family) is proprietary to Formula One and is not licensed for redistribution,
-so its files are not committed. `tokens.css` names it first in `--font-display` so it is used if installed locally,
-then falls back to Titillium Web (SIL Open Font License) and system fonts.
-Only add font files to `fonts/` whose licence allows bundling (e.g. OFL), and note the licence next to the file.
+From the Fonts tab of <https://turn1visuals.com/f1-2026-assets/> (download the WOFF2 buttons). Save into `fonts/` with these names; `colors/tokens.css` already has the `@font-face` rules:
+
+| Font on the site | File name | CSS variable |
+|---|---|---|
+| Formula1 Regular / Italic / Bold / Black | `formula1-regular.woff2`, `formula1-italic.woff2`, `formula1-bold.woff2`, `formula1-black.woff2` | `--font-display` |
+| Formula1Wide | `formula1-wide.woff2` | `--font-wide` |
+| Formula1Digits Regular | `formula1digits-regular.woff2` | `--font-digits` |
+| KH Interference Regular / Bold | `kh-interference-regular.woff2`, `kh-interference-bold.woff2` | `--font-tech` |
+| KH Interference F1 Regular / Bold | `kh-interference-f1-regular.woff2`, `kh-interference-f1-bold.woff2` | `--font-tech` |
+| Northwell / Alt / Clean / Clean Alt | `northwell-regular.woff2`, `northwell-alt-regular.woff2`, `northwell-clean-regular.woff2`, `northwell-clean-alt-regular.woff2` | `--font-script` |
+
+These are commercial/F1-owned typefaces: keep them in this private repo only, not in shared builds. A missing file falls back to Titillium Web / system fonts.
+
+## Team logos (colour)
+
+Colour logos from the same site go in `img/teams/<id>.png` (replacing the current white ones), same team ids as above.
 
 ## Rights
 

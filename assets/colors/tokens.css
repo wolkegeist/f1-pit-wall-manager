@@ -14,9 +14,28 @@
   --team-amr:#229971;
   --team-cad:#AAAAAD;
 
-  /* Fonts: put licensed files in assets/fonts/ and add @font-face rules below.
-     Until then the stack falls back to free/system fonts. */
-  --font-display:"Formula1 Display","Titillium Web",system-ui,sans-serif;
+  /* Fonts: @font-face rules at the bottom; missing files fall back to the next font. */
+  --font-display:"Formula1","Titillium Web",system-ui,sans-serif;
   --font-body:"Titillium Web",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-wide:"Formula1 Wide","Formula1",system-ui,sans-serif;
+  --font-digits:"Formula1 Digits","Formula1",system-ui,sans-serif;
+  --font-tech:"KH Interference F1","KH Interference",ui-monospace,monospace;
+  --font-script:"Northwell",cursive;
   --font-mono:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
 }
+
+/* Fonts from turn1visuals.com/f1-2026-assets (Fonts tab). Drop the WOFF2 files into assets/fonts/ with these names. */
+@font-face{font-family:"Formula1";src:url("../fonts/formula1-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Formula1";src:url("../fonts/formula1-italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Formula1";src:url("../fonts/formula1-bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Formula1";src:url("../fonts/formula1-black.woff2") format("woff2");font-weight:900;font-style:normal;font-display:swap}
+@font-face{font-family:"Formula1 Wide";src:url("../fonts/formula1-wide.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Formula1 Digits";src:url("../fonts/formula1digits-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"KH Interference";src:url("../fonts/kh-interference-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"KH Interference";src:url("../fonts/kh-interference-bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"KH Interference F1";src:url("../fonts/kh-interference-f1-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"KH Interference F1";src:url("../fonts/kh-interference-f1-bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Northwell";src:url("../fonts/northwell-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Northwell Alt";src:url("../fonts/northwell-alt-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Northwell Clean";src:url("../fonts/northwell-clean-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Northwell Clean Alt";src:url("../fonts/northwell-clean-alt-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
