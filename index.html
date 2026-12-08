@@ -84,6 +84,13 @@ svg text{font-family:Barlow;font-size:13px;fill:var(--mut)}
 details summary{cursor:pointer;color:var(--blu);min-height:32px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--pan2);border:1px solid var(--grn);padding:10px 16px;border-radius:8px;z-index:30;display:none;max-width:92vw}
 .note{font-size:13px;color:var(--mut);margin-top:10px}
+.lg{display:inline-grid;place-items:center;border-radius:6px;color:#0a0c0f;font-weight:700;font-family:"Barlow Condensed";flex:none;object-fit:contain;background:#fff1;vertical-align:middle}
+.av{display:inline-grid;place-items:center;border-radius:50%;border:2px solid;background:#1e252d;color:var(--ink);font-weight:600;flex:none;object-fit:cover;vertical-align:middle}
+.avb{background:none;border:0;padding:0;min-height:0;border-radius:50%;cursor:pointer}
+.tn{display:inline-flex;align-items:center;gap:8px;line-height:1.2}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.imgs .node{display:flex;align-items:center;gap:10px;margin:0}
+.imgs .node button{min-height:36px;padding:4px 10px}
 .btnl{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:6px;background:var(--grn);color:#04150a;font-weight:600;text-decoration:none}
 .mapw{position:relative;width:100%;margin:auto}
 .trk{width:100%;height:auto;max-height:680px;display:block;margin:auto}
@@ -116,6 +123,8 @@ details summary{cursor:pointer;color:var(--blu);min-height:32px}
 </div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="p" id="dlgb"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<input type="file" id="imgup" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
+<script src="img/index.js" onerror="void 0"></script>
 <script src="i18n.js"></script>
 <script src="tracks.js"></script>
 <script src="race.js"></script>
@@ -123,17 +132,18 @@ details summary{cursor:pointer;color:var(--blu);min-height:32px}
 {
 const CAP=215, ROLL=2, RACES=24;
 const TEAMS=[
-{id:"mer",n:"Mercedes",pu:"Mercedes",pos:1,pts:736,col:"#2fc9b4",car:[93,94,90,88,91,90],fin:[633.4,133.1]},
-{id:"fer",n:"Ferrari",pu:"Ferrari",pos:2,pts:545,col:"#e8463c",car:[90,89,88,87,86,87],fin:null},
-{id:"rbr",n:"Red Bull",pu:"Red Bull Ford",pos:3,pts:485,col:"#4b63e0",car:[89,86,88,85,89,85],fin:[379.6,9.4]},
-{id:"mcl",n:"McLaren",pu:"Mercedes",pos:4,pts:484,col:"#ff9a2e",car:[90,94,87,89,84,86],fin:[588.5,-17.4]},
-{id:"rb",n:"Racing Bulls",pu:"Red Bull Ford",pos:5,pts:116,col:"#7f9bff",car:[80,86,79,78,80,80],fin:null},
-{id:"alp",n:"Alpine",pu:"Mercedes",pos:6,pts:89,col:"#3d8fe8",car:[77,94,77,76,77,82],fin:[287.6,8.0]},
-{id:"has",n:"Haas",pu:"Ferrari",pos:7,pts:32,col:"#b9bec4",car:[74,89,74,75,74,80],fin:[147.4,6.7]},
-{id:"aud",n:"Audi",pu:"Audi",pos:8,pts:29,col:"#c9c9c9",car:[75,80,76,74,76,76],fin:null},
-{id:"wil",n:"Williams",pu:"Mercedes",pos:9,pts:16,col:"#3fb6ff",car:[72,94,72,73,75,78],fin:[244.0,-25.1]},
-{id:"amr",n:"Aston Martin",pu:"Honda",pos:10,pts:7,col:"#25a06a",car:[74,72,73,72,71,70],fin:[344.2,-28.5]},
-{id:"cad",n:"Cadillac",pu:"Ferrari",pos:11,pts:0,col:"#d8c48a",car:[68,89,69,70,69,72],fin:[0.6,-121.9]}];
+{id:"mer",n:"Mercedes-AMG PETRONAS F1 Team",s:"Mercedes",cn:"Mercedes",code:"MER",pu:"Mercedes",pos:1,pts:736,col:"#2fc9b4",car:[93,94,90,88,91,90],fin:[633.4,133.1]},
+{id:"fer",n:"Scuderia Ferrari HP",s:"Ferrari",cn:"Ferrari",code:"FER",pu:"Ferrari",pos:2,pts:545,col:"#e8463c",car:[90,89,88,87,86,87],fin:null},
+{id:"rbr",n:"Oracle Red Bull Racing",s:"Red Bull",cn:"Red Bull Ford",code:"RBR",pu:"Red Bull Ford",pos:3,pts:485,col:"#4b63e0",car:[89,86,88,85,89,85],fin:[379.6,9.4]},
+{id:"mcl",n:"McLaren Mastercard F1 Team",s:"McLaren",cn:"McLaren Mercedes",code:"MCL",pu:"Mercedes",pos:4,pts:484,col:"#ff9a2e",car:[90,94,87,89,84,86],fin:[588.5,-17.4]},
+{id:"rb",n:"Visa Cash App Racing Bulls F1 Team",s:"Racing Bulls",cn:"Racing Bulls Red Bull Ford",code:"VRB",pu:"Red Bull Ford",pos:5,pts:116,col:"#7f9bff",car:[80,86,79,78,80,80],fin:null},
+{id:"alp",n:"BWT Alpine F1 Team",s:"Alpine",cn:"Alpine Mercedes",code:"ALP",pu:"Mercedes",pos:6,pts:89,col:"#3d8fe8",car:[77,94,77,76,77,82],fin:[287.6,8.0]},
+{id:"has",n:"TGR Haas F1 Team",s:"Haas",cn:"Haas Ferrari",code:"HAA",pu:"Ferrari",pos:7,pts:32,col:"#b9bec4",car:[74,89,74,75,74,80],fin:[147.4,6.7]},
+{id:"aud",n:"Audi Revolut F1 Team",s:"Audi",cn:"Audi",code:"AUD",pu:"Audi",pos:8,pts:29,col:"#c9c9c9",car:[75,80,76,74,76,76],fin:null},
+{id:"wil",n:"Atlassian Williams F1 Team",s:"Williams",cn:"Williams Mercedes",code:"WIL",pu:"Mercedes",pos:9,pts:16,col:"#3fb6ff",car:[72,94,72,73,75,78],fin:[244.0,-25.1]},
+{id:"amr",n:"Aston Martin Aramco F1 Team",s:"Aston Martin",cn:"Aston Martin Honda",code:"AMR",pu:"Honda",pos:10,pts:7,col:"#25a06a",car:[74,72,73,72,71,70],fin:[344.2,-28.5]},
+{id:"cad",n:"Cadillac Formula 1 Team",s:"Cadillac",cn:"Cadillac Ferrari",code:"CAD",pu:"Ferrari",pos:11,pts:0,col:"#d8c48a",car:[68,89,69,70,69,72],fin:[0.6,-121.9]}];
+const NUMS={"ver": 3, "ant": 12, "rus": 63, "nor": 1, "ham": 44, "lec": 16, "pia": 81, "had": 6, "law": 30, "lin": 41, "gas": 10, "col": 43, "bea": 87, "cam": 0, "hul": 27, "bor": 5, "sai": 55, "alb": 23, "alo": 14, "str": 18, "per": 11, "bot": 77, "oco": 31, "tsu": 22, "hir": 50};
 const CARK=["Aero","Power unit","Chassis","Tyre mgmt","Hiệu suất (drag)","Độ bền"];
 const CARW=[.3,.22,.2,.13,.15,0];
 const ATR=[70,75,80,85,90,95,100,105,110,115,115];
@@ -164,7 +174,7 @@ const DR=[
 ["oco","Esteban Ocon","FRA",1996,null,7,7,[79,80,79,82,80,78],"Lì lợm, tự lập","Phòng thủ, kinh nghiệm","Hay mâu thuẫn đồng đội"],
 ["tsu","Yuki Tsunoda","JPN",2000,null,3,1,[82,78,72,66,76,75],"Thẳng tính, nhiệt","Tốc độ một vòng","Kiểm soát cảm xúc"],
 ["hir","Ryo Hirakawa","JPN",1994,null,1,1,[74,74,76,55,73,74],"Điềm tĩnh, dự bị","Kinh nghiệm xe nguyên mẫu","Ít chặng F1"]
-].map(a=>({id:a[0],n:a[1],nat:a[2],b:a[3],t0:a[4],sal:a[5],p26:a[6],st:a[7],pers:a[8],str:a[9],weak:a[10]}));
+].map(a=>({id:a[0],n:a[1],nat:a[2],b:a[3],t0:a[4],sal:a[5],p26:a[6],st:a[7],pers:a[8],str:a[9],weak:a[10],num:NUMS[a[0]]||0}));
 const DRK=["Pace","Racecraft","Consistency","Experience","Wet","Tyre mgmt"];
 const ovr=d=>Math.round(d.st[0]*.3+d.st[1]*.2+d.st[2]*.15+d.st[3]*.1+d.st[4]*.1+d.st[5]*.15);
 const GP=window.TRACKS.map(t=>t.gp);
@@ -194,6 +204,14 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const m=v=>window.LANG==="en"?(v<0?"-":"")+"$"+Math.abs(Math.round(v*10)/10).toFixed(1)+"M":(Math.round(v*10)/10).toLocaleString("vi-VN",{minimumFractionDigits:1,maximumFractionDigits:1})+" tr$";
 const T=id=>TEAMS.find(t=>t.id===id);
+let IMG={};try{IMG=JSON.parse(localStorage.getItem("pitwall_img")||"{}")}catch(e){}
+const DEFIMG=window.PITWALL_DEFAULT_IMG||{t:[],d:[]};
+const pic=k=>{if(IMG[k])return IMG[k];const[ty,id]=k.split(":");return ty==="t"&&DEFIMG.t.includes(id)?"img/teams/"+id+".png":ty==="d"&&DEFIMG.d.includes(id)?"img/drivers/"+id+".png":""};
+const ini=n=>n.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+function badge(tid,px){px=px||22;const t=T(tid);if(!t)return "";const im=pic("t:"+tid);return im?`<img class="lg" src="${im}" alt="" style="width:${px}px;height:${px}px">`:`<span class="lg" style="width:${px}px;height:${px}px;background:${t.col};font-size:${Math.max(8,px*.36)}px">${t.code}</span>`}
+function av(id,px,tid){px=px||26;const d=D(id);if(!d)return "";const tm=tid||teamOf(id),c=tm?T(tm).col:"#5d6b78",im=pic("d:"+id);return im?`<img class="av" src="${im}" alt="" style="width:${px}px;height:${px}px;border-color:${c}">`:`<span class="av" style="width:${px}px;height:${px}px;border-color:${c};font-size:${Math.max(9,px*.38)}px">${ini(d.n)}</span>`}
+const tname=tid=>`<span class="tn">${badge(tid,20)}<span>${esc(T(tid).n)}<br><span class="sm mut">${esc(T(tid).cn)}</span></span></span>`;
+const dname=id=>{const d=D(id);return `<span class="tn">${av(id,28)}<span>${esc(d.n)}${d.num?` <span class="mut sm">#${d.num}</span>`:""}</span></span>`};
 const D=id=>DR.find(d=>d.id===id);
 const carScore=id=>S.car[id].reduce((s,v,i)=>s+v*CARW[i],0);
 const opsPerRace=()=>4.6+DEPT.reduce((s,d)=>s+S.dept[d[0]]*.12,0);
@@ -259,7 +277,7 @@ function view(){const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:
 
 function renderTop(){
   const t=T(S.team),pr=projected(),st=capStatus(pr),pct=Math.min(100,S.spent/CAP*100),ppct=Math.min(100,pr/CAP*100);
-  $("top").innerHTML=`<div class="brand"><span class="sw" style="background:${t.col}"></span>${esc(t.n)} <span class="mut sm" style="font-family:Barlow;font-weight:500">mùa 2027</span></div>
+  $("top").innerHTML=`<div class="brand">${badge(S.team,32)}${esc(t.n)} <span class="mut sm" style="font-family:Barlow;font-weight:500">mùa 2027</span></div>
   <div class="kv"><b>${S.round<RACES?"R"+(S.round+1)+" · "+esc(GP[S.round]):"Hết mùa"}</b><span>chặng ${Math.min(S.round+1,RACES)}/${RACES}</span></div>
   <div class="kv"><b class="${S.cash<20?"r":""}">${m(S.cash)}</b><span>quỹ tiền mặt</span></div>
   <div class="kv capm"><span>Cost cap: ${m(S.spent)} / ${m(CAP)} · dự phóng <b class="${st[1]}" style="font-size:14px;font-family:Barlow">${m(pr)}</b></span><div class="bar" style="margin-top:5px"><i style="width:${pct}%;background:var(--${st[1]==="g"?"grn":st[1]==="y"?"yel":"red"})"></i><i style="position:absolute;top:0;left:${ppct}%;width:2px;background:var(--ink)"></i></div></div>
@@ -284,17 +302,17 @@ function vTong(){
   <div class="p c3"><span class="mut sm">Quỹ tiền mặt</span><div class="big">${m(S.cash)}</div><span class="sm mut">ước tính từ doanh thu 2025</span></div>
   <div class="p c3"><span class="mut sm">Cost cap đã dùng</span><div class="big">${(S.spent/CAP*100).toFixed(0)}%</div><span class="sm">${m(CAP-S.spent)} còn lại</span></div>
   <div class="p c3"><span class="mut sm">Giờ hầm gió (ATR ${atr()}%)</span><div class="big">${S.hrs}</div><span class="sm">${S.rnd.act.length} dự án R&D đang chạy</span></div>
-  <div class="p c7"><h2>Bảng xếp hạng đội</h2>${st.map((x,i)=>`<div class="sb" style="grid-template-columns:2em 7.5em minmax(0,1fr) 3em"><span class="num mut">${i+1}</span><span style="${x.id===S.team?"color:var(--grn);font-weight:600":""}">${esc(T(x.id).n)}</span><div class="bar"><i style="width:${x.p/max*100}%;background:${T(x.id).col}"></i></div><b>${x.p}</b></div>`).join("")}</div>
+  <div class="p c7"><h2>Bảng xếp hạng đội</h2>${st.map((x,i)=>`<div class="sb" style="grid-template-columns:2em minmax(10em,17em) minmax(0,1fr) 3em;margin:7px 0"><span class="num mut">${i+1}</span><span class="tn" style="${x.id===S.team?"color:var(--grn);font-weight:600":""}">${badge(x.id,24)}<span>${esc(T(x.id).n)}<br><span class="sm mut" style="font-weight:400">${esc(T(x.id).cn)}</span></span></span><div class="bar"><i style="width:${x.p/max*100}%;background:${T(x.id).col}"></i></div><b>${x.p}</b></div>`).join("")}</div>
   <div class="p c5"><h2>Cảnh báo pit wall</h2>${alerts()}<h3 style="margin-top:14px">Tay đua của đội</h3>${myDr.map(d=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(D(d.id).n)}</span><span class="num">P${d.pos} · ${d.p} đ</span></div>`).join("")}
   <h3 style="margin-top:14px">Tin mới</h3>${S.news.slice(0,4).map(n=>`<p class="sm" style="margin:4px 0">${esc(n)}</p>`).join("")}</div>
   ${dTable()}
-  ${last?`<div class="p c12"><h2>Kết quả gần nhất: GP ${esc(last.gp)}${last.wet?" (mưa)":""}</h2><div class="scroll"><table><thead><tr><th class="n">Pos</th><th>Tay đua</th><th>Đội</th><th class="n">Điểm</th></tr></thead><tbody>${last.rows.slice(0,10).map(r=>`<tr class="${r.tid===S.team?"me":""}"><td class="n">${r.pos||"DNF"}</td><td>${esc(D(r.id).n)}</td><td>${esc(T(r.tid).n)}</td><td class="n">${r.p}</td></tr>`).join("")}</tbody></table></div></div>`:""}
+  ${last?`<div class="p c12"><h2>Kết quả gần nhất: GP ${esc(last.gp)}${last.wet?" (mưa)":""}</h2><div class="scroll"><table><thead><tr><th class="n">Pos</th><th>Tay đua</th><th>Đội</th><th class="n">Điểm</th></tr></thead><tbody>${last.rows.slice(0,10).map(r=>`<tr class="${r.tid===S.team?"me":""}"><td class="n">${r.pos||"DNF"}</td><td>${dname(r.id)}</td><td>${tname(r.tid)}</td><td class="n">${r.p}</td></tr>`).join("")}</tbody></table></div></div>`:""}
   </div>`;
 }
 function dTable(){
   const st=dstand(),lead=st[0]?st[0].p:0,w={},pod={},dnf={};
   S.res.forEach(r=>r.rows.forEach(x=>{if(x.pos===1)w[x.id]=(w[x.id]||0)+1;if(x.pos&&x.pos<=3)pod[x.id]=(pod[x.id]||0)+1;if(!x.pos)dnf[x.id]=(dnf[x.id]||0)+1}));
-  return `<div class="p c12"><h2>Bảng xếp hạng tay đua</h2><div class="scroll"><table><thead><tr><th class="n">Pos</th><th>Tay đua</th><th>Đội</th><th class="n">Thắng</th><th class="n">Podium</th><th class="n">DNF</th><th class="n">Điểm</th><th class="n">Cách P1</th></tr></thead><tbody>${st.map((x,i)=>{const tm=teamOf(x.id);return `<tr class="${tm===S.team?"me":""}"><td class="n">${i+1}</td><td><span class="sw" style="height:12px;width:4px;background:${T(tm).col};margin-right:8px"></span>${esc(D(x.id).n)}</td><td class="mut">${esc(T(tm).n)}</td><td class="n ${w[x.id]?"pu":""}">${w[x.id]||0}</td><td class="n">${pod[x.id]||0}</td><td class="n">${dnf[x.id]||0}</td><td class="n"><b>${x.p}</b></td><td class="n mut">${i?"-"+(lead-x.p):""}</td></tr>`}).join("")}</tbody></table></div><p class="note">Tay đua mới ký giữ nguyên số điểm đã có; điểm đội chỉ tính từ khi đua cho đội.</p></div>`;
+  return `<div class="p c12"><h2>Bảng xếp hạng tay đua</h2><div class="scroll"><table><thead><tr><th class="n">Pos</th><th>Tay đua</th><th>Đội</th><th class="n">Thắng</th><th class="n">Podium</th><th class="n">DNF</th><th class="n">Điểm</th><th class="n">Cách P1</th></tr></thead><tbody>${st.map((x,i)=>{const tm=teamOf(x.id);return `<tr class="${tm===S.team?"me":""}"><td class="n">${i+1}</td><td>${dname(x.id)}</td><td>${tname(tm)}</td><td class="n ${w[x.id]?"pu":""}">${w[x.id]||0}</td><td class="n">${pod[x.id]||0}</td><td class="n">${dnf[x.id]||0}</td><td class="n"><b>${x.p}</b></td><td class="n mut">${i?"-"+(lead-x.p):""}</td></tr>`}).join("")}</tbody></table></div><p class="note">Tay đua mới ký giữ nguyên số điểm đã có; điểm đội chỉ tính từ khi đua cho đội.</p></div>`;
 }
 function rankCar(){return TEAMS.map(t=>carScore(t.id)).sort((a,b)=>b-a).indexOf(carScore(S.team))+1}
 function vQL(){
@@ -305,7 +323,9 @@ function vQL(){
   <div class="p c5"><h2>Cơ sở vật chất</h2>${FAC.map(f=>`<div class="node"><div class="row" style="justify-content:space-between"><h3>${f[1]} · cấp ${S.fac[f[0]]}</h3><button data-a="fac" data-k="${f[0]}" ${S.fac[f[0]]>=5?"disabled":""}>Nâng (${m(5*S.fac[f[0]])})</button></div><span class="sm mut">${f[2]}</span></div>`).join("")}
   <p class="note">Từ 2026 khấu hao tài sản tính trong cost cap; game đơn giản hoá bằng cách tính toàn bộ chi phí nâng cấp.</p></div>
   <div class="p c6"><h2>Tài trợ</h2><table><tbody>${SPON.map(s=>`<tr><td>${s[0]}</td><td class="n">${m(s[1])}/chặng</td></tr>`).join("")}<tr><td>Thưởng theo điểm</td><td class="n">0,08 tr$/điểm</td></tr></tbody></table><p class="note">Nhà tài trợ là dữ liệu mẫu, không dùng thương hiệu thật.</p></div>
-  <div class="p c6"><h2>Ban điều hành</h2><table><tbody>${[["Team principal","Chiến lược, tinh thần",84],["Technical director","Tốc độ R&D",81],["Head of aero","Hiệu quả hầm gió",79],["Sporting director","Chiến thuật đua",77]].map(r=>`<tr><td>${r[0]}</td><td class="mut sm">${r[1]}</td><td class="n num">${r[2]}</td></tr>`).join("")}</tbody></table><p class="note">Lương 3 người cao nhất nằm ngoài cost cap. Chỉ số ban điều hành là mẫu.</p></div></div>`;
+  <div class="p c6"><h2>Ban điều hành</h2><table><tbody>${[["Team principal","Chiến lược, tinh thần",84],["Technical director","Tốc độ R&D",81],["Head of aero","Hiệu quả hầm gió",79],["Sporting director","Chiến thuật đua",77]].map(r=>`<tr><td>${r[0]}</td><td class="mut sm">${r[1]}</td><td class="n num">${r[2]}</td></tr>`).join("")}</tbody></table><p class="note">Lương 3 người cao nhất nằm ngoài cost cap. Chỉ số ban điều hành là mẫu.</p></div><div class="p c12"><h2>Ảnh tay đua và logo đội</h2><p class="sub">Tự tải ảnh và logo từ máy. Ảnh được thu nhỏ còn 160 px và chỉ lưu trong trình duyệt này, không nằm trong trang chia sẻ. Tên đội theo danh sách đăng ký FIA 2026; tên nhà tài trợ có thể đổi ở mùa 2027.</p>
+  <h3>Đội</h3><div class="imgs">${TEAMS.map(t=>`<div class="node">${badge(t.id,40)}<span style="flex:1" class="sm">${esc(t.n)}<br><span class="mut">${esc(t.cn)}</span></span><button data-a="up" data-k="t:${t.id}">Tải ảnh</button>${IMG["t:"+t.id]?`<button data-a="rmimg" data-k="t:${t.id}">Xoá</button>`:""}</div>`).join("")}</div>
+  <h3 style="margin-top:14px">Tay đua</h3><div class="imgs">${DR.map(d=>`<div class="node">${av(d.id,40)}<span style="flex:1" class="sm">${esc(d.n)}${d.num?" #"+d.num:""}</span><button data-a="up" data-k="d:${d.id}">Tải ảnh</button>${IMG["d:"+d.id]?`<button data-a="rmimg" data-k="d:${d.id}">Xoá</button>`:""}</div>`).join("")}</div></div></div>`;
 }
 function vXe(){
   const me=S.car[S.team],avg=CARK.map((_,i)=>TEAMS.reduce((s,t)=>s+S.car[t.id][i],0)/11),best=CARK.map((_,i)=>Math.max(...TEAMS.map(t=>S.car[t.id][i])));
@@ -328,7 +348,7 @@ function drawRadar(){
     s.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`};
   const ro=new ResizeObserver(draw);ro.observe(s);
 }
-function dCard(id){const d=D(id),o=ovr(d);return `<div class="p"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">${esc(d.n)}</h2><span class="mut sm">${d.nat} · ${2027-d.b} tuổi · lương ${m(S.sal[id])}/năm</span></div><div style="text-align:right"><div class="ovr">${o}</div><span class="sm mut">tổng</span></div></div>
+function dCard(id){const d=D(id),o=ovr(d);return `<div class="p"><div class="row" style="justify-content:space-between;align-items:flex-start"><div class="tn" style="gap:12px"><button class="avb" data-a="up" data-k="d:${id}" title="Bấm để tải ảnh" aria-label="Tải ảnh ${esc(d.n)}">${av(id,64)}</button><div><h2 style="margin:0">${esc(d.n)}${d.num?` <span class="mut">#${d.num}</span>`:""}</h2><span class="mut sm">${d.nat} · ${2027-d.b} tuổi · lương ${m(S.sal[id])}/năm</span><br><span class="sm">${tname(teamOf(id))}</span></div></div><div style="text-align:right"><div class="ovr">${o}</div><span class="sm mut">tổng</span></div></div>
   <div style="margin:10px 0">${d.st.map((v,i)=>`<div class="sb"><span>${DRK[i]}</span><div class="bar"><i style="width:${(v-50)*2}%;background:${v>=90?"var(--pur)":v>=80?"var(--grn)":"var(--yel)"}"></i></div><b>${v}</b></div>`).join("")}</div>
   <p class="sm" style="margin:4px 0"><b>Tính cách:</b> ${esc(d.pers)}</p><p class="sm" style="margin:4px 0"><span class="g">Mạnh:</span> ${esc(d.str)}</p><p class="sm" style="margin:4px 0"><span class="r">Yếu:</span> ${esc(d.weak)}</p>
   <p class="sm mut" style="margin:6px 0 0">Mùa 2026: ${d.p26} điểm · mùa này: ${S.dp[id]||0} điểm</p></div>`}
@@ -337,7 +357,7 @@ function vTD(){
   return `<h1>Tay đua</h1><p class="sub">Chỉ số do game ước tính từ điểm mùa 2026, kinh nghiệm và phong độ được báo chí ghi nhận. Thang 50 đến 100.</p>
   <div class="dcard">${myLine().map(dCard).join("")}</div><div class="grid" style="margin-top:14px">${dTable()}</div>
   <div class="p" style="margin-top:14px"><h2>Toàn bộ tay đua</h2><div class="scroll"><table><thead><tr><th>Tay đua</th><th>Đội 2027</th>${DRK.map(k=>`<th class="n">${k.slice(0,4)}</th>`).join("")}<th class="n">Tổng</th><th class="n">Lương</th><th class="n">Điểm 26</th></tr></thead><tbody>
-  ${all.map(D).sort((a,b)=>ovr(b)-ovr(a)).map(d=>{const tm=teamOf(d.id);return `<tr class="${tm===S.team?"me":""}"><td>${esc(d.n)}</td><td class="mut">${tm?esc(T(tm).n):"Tự do"}</td>${d.st.map(v=>`<td class="n ${v>=90?"pu":""}">${v}</td>`).join("")}<td class="n"><b>${ovr(d)}</b></td><td class="n">${m(S.sal[d.id])}</td><td class="n">${d.p26}</td></tr>`}).join("")}</tbody></table></div>
+  ${all.map(D).sort((a,b)=>ovr(b)-ovr(a)).map(d=>{const tm=teamOf(d.id);return `<tr class="${tm===S.team?"me":""}"><td>${dname(d.id)}</td><td>${tm?tname(tm):"Tự do"}</td>${d.st.map(v=>`<td class="n ${v>=90?"pu":""}">${v}</td>`).join("")}<td class="n"><b>${ovr(d)}</b></td><td class="n">${m(S.sal[d.id])}</td><td class="n">${d.p26}</td></tr>`}).join("")}</tbody></table></div>
   <p class="note">Lương 2026 theo ước tính RacingNews365 (qua NBC). Lương Câmara, Tsunoda, Hirakawa là ước tính của game.</p></div>`;
 }
 function teamOf(id){return Object.keys(S.line).find(t=>S.line[t].includes(id))||null}
@@ -350,7 +370,7 @@ function vCN(){
   <div class="row" style="margin-bottom:12px"><label for="flt" class="mut sm">Lọc</label><select id="flt" data-a="filt"><option value="all" ${f==="all"?"selected":""}>Tất cả</option><option value="free" ${f==="free"?"selected":""}>Tự do</option><option value="con" ${f==="con"?"selected":""}>Đang có hợp đồng</option></select>
   <label class="row sm" style="margin-left:auto"><input type="checkbox" id="salcap" data-a="salcap" ${S.salCap?"checked":""} style="min-height:20px;width:20px"> Bật trần lương 30 tr$/đội (đề xuất 2021, chưa áp dụng)</label></div>
   <div class="p"><div class="scroll"><table><thead><tr><th>Tay đua</th><th>Hiện tại</th><th class="n">Tổng</th><th class="n">Tuổi</th><th class="n">Phí giải phóng</th><th class="n">Lương đòi</th><th class="n">Khả năng</th><th></th></tr></thead><tbody>
-  ${list.map(d=>{const x=deal(d.id);return `<tr><td>${esc(d.n)}<br><span class="sm mut">${esc(d.pers)}</span></td><td>${x.tm?esc(T(x.tm).n):'<span class="tag g">Tự do</span>'}</td><td class="n"><b>${ovr(d)}</b></td><td class="n">${2027-d.b}</td><td class="n">${x.fee?m(x.fee):"0"}</td><td class="n">${m(x.ask)}</td><td class="n ${x.ch>=60?"g":x.ch>=35?"y":"r"}">${x.ch}%</td><td><button data-a="offer" data-k="${d.id}">Đề nghị</button></td></tr>`}).join("")}
+  ${list.map(d=>{const x=deal(d.id);return `<tr><td><span class="tn">${av(d.id,34)}<span>${esc(d.n)}${d.num?` <span class="mut sm">#${d.num}</span>`:""}<br><span class="sm mut">${esc(d.pers)}</span></span></span></td><td>${x.tm?tname(x.tm):'<span class="tag g">Tự do</span>'}</td><td class="n"><b>${ovr(d)}</b></td><td class="n">${2027-d.b}</td><td class="n">${x.fee?m(x.fee):"0"}</td><td class="n">${m(x.ask)}</td><td class="n ${x.ch>=60?"g":x.ch>=35?"y":"r"}">${x.ch}%</td><td><button data-a="offer" data-k="${d.id}">Đề nghị</button></td></tr>`}).join("")}
   </tbody></table></div><p class="note">Phí giải phóng và khả năng đồng ý là công thức của game, không phải số liệu thật.</p></div>`;
 }
 function vNS(){
@@ -440,12 +460,14 @@ document.addEventListener("click",e=>{
   if(a==="race"){simRace(false);render()}
   else if(a==="close"){closeDlg();render()}
   else if(a==="force"){S.pend&&S.pend()}
-  else if(a==="restart"){closeDlg();dlg(`<h2>Chọn đội</h2><p class="mut">Bắt đầu lại mùa 2027 với đội khác.</p><div class="row">${TEAMS.map(t=>`<button data-a="pick" data-k="${t.id}"><span class="sw" style="height:12px;width:6px;background:${t.col}"></span> ${esc(t.n)}</button>`).join("")}</div>`)}
+  else if(a==="restart"){closeDlg();dlg(`<h2>Chọn đội</h2><p class="mut">Bắt đầu lại mùa 2027 với đội khác.</p><div class="row">${TEAMS.map(t=>`<button data-a="pick" data-k="${t.id}" style="text-align:left">${tname(t.id)}</button>`).join("")}</div>`)}
+  else if(a==="up"){upKey=k;$("imgup").value="";$("imgup").click()}
+  else if(a==="rmimg"){delete IMG[k];saveImg();render()}
   else if(a==="pick"){newGame(k);closeDlg();location.hash="tong-quan";render()}
   else if(a==="dept"){const l=S.dept[k];spend(2+l*1.5,"Nhân sự","Nâng cấp phòng "+DEPT.find(d=>d[0]===k)[1],()=>S.dept[k]++)}
   else if(a==="fac"){const l=S.fac[k];spend(5*l,"Cơ sở vật chất","Nâng cấp "+FAC.find(f=>f[0]===k)[1],()=>S.fac[k]++)}
   else if(a==="rnd"){const n=RND.find(x=>x.id===k);spend(ncost(n),"R&D "+n.a,n.n,()=>{S.hrs-=n.h;S.rnd.act.push({id:k,left:n.r})})}
-  else if(a==="offer"){const d=D(k),x=deal(k);dlg(`<h2>Đề nghị hợp đồng: ${esc(d.n)}</h2><p>Tổng ${ovr(d)} · ${2027-d.b} tuổi · ${esc(d.pers)}</p><table><tbody><tr><td>Phí giải phóng${x.tm?" cho "+esc(T(x.tm).n):""}</td><td class="n">${m(x.fee)}</td></tr><tr><td>Lương đòi</td><td class="n">${m(x.ask)}/năm</td></tr><tr><td>Khả năng đồng ý</td><td class="n">${x.ch}%</td></tr></tbody></table><p class="sm mut">Chọn tay đua sẽ rời đội (thành tay đua tự do):</p><div class="row">${myLine().map(id=>`<button data-a="sign" data-k="${k}" data-r="${id}">Thay ${esc(D(id).n)}</button>`).join("")}<button data-a="close">Huỷ</button></div>`)}
+  else if(a==="offer"){const d=D(k),x=deal(k);dlg(`<div class="tn" style="margin-bottom:8px">${av(k,56)}<h2 style="margin:0">Đề nghị hợp đồng: ${esc(d.n)}</h2></div><p>Tổng ${ovr(d)} · ${2027-d.b} tuổi · ${esc(d.pers)}</p><table><tbody><tr><td>Phí giải phóng${x.tm?" cho "+esc(T(x.tm).n):""}</td><td class="n">${m(x.fee)}</td></tr><tr><td>Lương đòi</td><td class="n">${m(x.ask)}/năm</td></tr><tr><td>Khả năng đồng ý</td><td class="n">${x.ch}%</td></tr></tbody></table><p class="sm mut">Chọn tay đua sẽ rời đội (thành tay đua tự do):</p><div class="row">${myLine().map(id=>`<button data-a="sign" data-k="${k}" data-r="${id}">Thay ${esc(D(id).n)}</button>`).join("")}<button data-a="close">Huỷ</button></div>`)}
   else if(a==="sign"){const r=b.dataset.r,x=deal(k);
     if(S.salCap){const s=myLine().filter(i=>i!==r).reduce((t,i)=>t+S.sal[i],0)+x.ask;if(s>30){dlg(`<h2>Vượt trần lương</h2><div class="alert y">Tổng lương sẽ là ${m(s)}, vượt trần thử nghiệm 30 tr$. Tắt trần lương ở màn Chuyển nhượng nếu muốn ký.</div><button data-a="close">Đóng</button>`);return}}
     if(x.fee>S.cash){toast("Không đủ tiền trả phí giải phóng.");return}
@@ -459,8 +481,11 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{const a=e.target.dataset.a;if(a==="filt"){S.filt=e.target.value;render()}if(a==="salcap"){S.salCap=e.target.checked;render()}});
 document.addEventListener("input",e=>{if(e.target.dataset.a==="q"){S.q=e.target.value;$("rules").innerHTML=ruleRows(S.q.toLowerCase())}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dlg").classList.contains("on")){closeDlg();render()}});
+let upKey=null;
+function saveImg(){try{localStorage.setItem("pitwall_img",JSON.stringify(IMG));return true}catch(e){toast("Trình duyệt hết chỗ lưu ảnh. Hãy xoá bớt ảnh.");return false}}
+$("imgup").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(!f||!upKey)return;const key=upKey;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,160/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);let url=cv.toDataURL("image/webp",.85);if(!url.startsWith("data:image/webp"))url=cv.toDataURL("image/png");const old=IMG[key];IMG[key]=url;if(!saveImg()){if(old)IMG[key]=old;else delete IMG[key]}else toast("Đã lưu ảnh.");render()};im.onerror=()=>toast("Không đọc được file ảnh này.");im.src=rd.result};rd.readAsDataURL(f)});
 window.addEventListener("hashchange",render);
-window.G={S:()=>S,D,T,TEAMS,ovr,carScore,myLine,teamOf,esc,m,toast,render,applyResult,rnd,gauss,spend};
+window.G={av,badge,tname,S:()=>S,D,T,TEAMS,ovr,carScore,myLine,teamOf,esc,m,toast,render,applyResult,rnd,gauss,spend};
 function start(data){
   if(data&&data.team)S=data;
   else{try{const raw=localStorage.getItem("pitwall27v3");if(raw)S=JSON.parse(raw)}catch(e){}}
