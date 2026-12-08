@@ -30,7 +30,7 @@ python3 build_tracks.py f1-circuits.geojson tracks.js
 
 ## Bundled images (`img/`)
 
-`img/teams/<teamId>.png` (white team marks, 96 px), `img/drivers/<driverId>.png` (256 px head crops used as avatars) and `img/drivers/full/<driverId>.webp` (full-body cutouts, 1000 px tall) are named by game id. `img/index.js` lists them, and the game shows them whenever you have not uploaded your own image for that team or driver. Images you upload on the Team management screen still take priority.
+`img/teams/<teamId>.png` (white team marks, 96 px), `img/drivers/<driverId>.png` (256 px head crops used as avatars) and `img/drivers/full/<driverId>.webp` (full-body cutouts, 1000 px tall) are named by game id. `img/index.js` lists them. The game on `main` does not display them yet: showing them needs the photo upload feature on branch `feature/official-names-photos`, plus a small fallback in `badge()`/`av()` that reads `window.PITWALL_DEFAULT_IMG`.
 
 These files come from the official F1 media site and belong to Formula 1 and the teams. They are kept here for personal use only: keep this repository private and do not publish them with the game. Without the `img/` folder the game falls back to team-colour badges and initials.
 
