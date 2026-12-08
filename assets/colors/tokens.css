@@ -18,7 +18,7 @@
   --font-display:"Formula1","Titillium Web",system-ui,sans-serif;
   --font-body:"Titillium Web",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-wide:"Formula1 Wide","Formula1",system-ui,sans-serif;
-  --font-digits:"Formula1 Digits","Formula1",system-ui,sans-serif;
+  --font-digits:"Formula1 Year","Formula1",system-ui,sans-serif;
   --font-tech:"KH Interference F1","KH Interference",ui-monospace,monospace;
   --font-script:"Northwell",cursive;
   --font-mono:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
@@ -30,7 +30,7 @@
 @font-face{font-family:"Formula1";src:url("../fonts/formula1-bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
 @font-face{font-family:"Formula1";src:url("../fonts/formula1-black.woff2") format("woff2");font-weight:900;font-style:normal;font-display:swap}
 @font-face{font-family:"Formula1 Wide";src:url("../fonts/formula1-wide.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Formula1 Digits";src:url("../fonts/formula1digits-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Formula1 Year";src:url("../fonts/formula1-year.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"KH Interference";src:url("../fonts/kh-interference-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"KH Interference";src:url("../fonts/kh-interference-bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
 @font-face{font-family:"KH Interference F1";src:url("../fonts/kh-interference-f1-regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
