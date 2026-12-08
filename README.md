@@ -34,19 +34,6 @@ python3 build_tracks.py f1-circuits.geojson tracks.js
 
 These files come from the official F1 media site and belong to Formula 1 and the teams. They are kept here for personal use only: keep this repository private and do not publish them with the game. Without the `img/` folder the game falls back to team-colour badges and initials.
 
-## Team logos and driver photos (optional)
-
-The game lets you upload your own logo and photo for each team and driver. To fill them in quickly, `tools/fetch-images.js` downloads freely licensed images from Wikimedia Commons (found through Wikidata and Wikipedia) for the grid in `index.html`. It needs Node 18 or newer and no packages:
-
-```sh
-node tools/fetch-images.js              # all teams and drivers into ./images
-node tools/fetch-images.js --only teams # or --only drivers
-node tools/fetch-images.js --ids ver,rbr --width 800 --force
-node tools/fetch-images.js --dry-run    # show what it would download
-```
-
-Files are named by game id (`images/teams/rbr.png`, `images/drivers/ver.jpg`), so you can upload each one on the Team management screen. `images/manifest.json` and `images/CREDITS.md` record the license, author and source page of every file. Some teams or drivers have no free image on Commons; upload your own for those. Logos can be trademarks even when the file is freely licensed, so keep the images for personal use. The script waits about a second between requests; set `WIKI_UA` to add your own contact to its User-Agent.
-
 ## Credits
 
 Circuit geometry is derived from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), MIT License, © Tomislav Bacinger.
