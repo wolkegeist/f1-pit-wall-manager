@@ -1,0 +1,22 @@
+/* Design tokens for Pit Wall F1 Manager.
+   Team colours: turn1visuals.com/f1-2026-assets (2026-12-08). See assets/colors/teams.json.
+   Not linked from index.html yet: include with <link rel="stylesheet" href="assets/colors/tokens.css"> when restyling. */
+:root{
+  --team-mer:#27F4D2;
+  --team-fer:#E8002D;
+  --team-rbr:#3671C6;
+  --team-mcl:#FF8000;
+  --team-rb:#6692FF;
+  --team-alp:#00A1E8;
+  --team-has:#DEE1E2;
+  --team-aud:#FF2D00;
+  --team-wil:#1868DB;
+  --team-amr:#229971;
+  --team-cad:#AAAAAD;
+
+  /* Fonts: put licensed files in assets/fonts/ and add @font-face rules below.
+     Until then the stack falls back to free/system fonts. */
+  --font-display:"Formula1 Display","Titillium Web",system-ui,sans-serif;
+  --font-body:"Titillium Web",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+}

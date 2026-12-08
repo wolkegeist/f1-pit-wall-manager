@@ -1,0 +1,17 @@
+{
+  "source": "https://turn1visuals.com/f1-2026-assets/ (team hex used as driver-portrait background, retrieved 2026-12-08)",
+  "note": "One colour per team; the source gives no secondary/accent colours. Team ids match TEAMS in index.html.",
+  "teams": {
+    "mer": { "name": "Mercedes",        "primary": "#27F4D2" },
+    "fer": { "name": "Ferrari",         "primary": "#E8002D" },
+    "rbr": { "name": "Red Bull Racing", "primary": "#3671C6" },
+    "mcl": { "name": "McLaren",         "primary": "#FF8000" },
+    "rb":  { "name": "Racing Bulls",    "primary": "#6692FF" },
+    "alp": { "name": "Alpine",          "primary": "#00A1E8" },
+    "has": { "name": "Haas F1 Team",    "primary": "#DEE1E2" },
+    "aud": { "name": "Audi",            "primary": "#FF2D00" },
+    "wil": { "name": "Williams",        "primary": "#1868DB" },
+    "amr": { "name": "Aston Martin",    "primary": "#229971" },
+    "cad": { "name": "Cadillac",        "primary": "#AAAAAD" }
+  }
+}
