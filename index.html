@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pit Wall F1 Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: dense pit-wall timing screens, calm but data-heavy
+   IDEA the engineers' pit-wall monitor bank: timing tower, telemetry, budget ledger
+   PICTURE each screen leads with its live instrument: standings tower, car radar, cap gauge, tech tree
+   COLOUR carbon black ground in both themes, timing green for good, purple for best, yellow and red flags for warnings
+   TYPE Barlow Condensed for figures and titles + Barlow for text
+   LAYOUT top status strip, left monitor rail of screens, panels in a grid; phone: rail becomes a scrolling tab row */
+:root{color-scheme:dark;--bg:#0a0c0f;--pan:#12161b;--pan2:#181d24;--line:#252d36;--ink:#e8edf2;--mut:#93a0ad;--grn:#2fd36b;--pur:#b77bff;--yel:#ffd23f;--red:#ff5148;--blu:#4aa8ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1{font-size:34px;line-height:1.05;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:22px;margin:0 0 10px;line-height:1.1}
+h3{font-size:18px;margin:0 0 6px}
+a{color:var(--blu)}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);min-height:40px;padding:6px 14px}
+button:hover{border-color:var(--mut)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+button.pri{background:var(--grn);color:#04150a;border-color:var(--grn);font-weight:600}
+button.warn{background:transparent;border-color:var(--yel);color:var(--yel)}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input{font:inherit;font-size:16px;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:6px;min-height:40px;padding:4px 10px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px max(2vw,16px);background:#06080a;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-family:"Barlow Condensed";font-weight:700;font-size:22px;display:flex;align-items:center;gap:10px}
+.sw{width:12px;height:28px;border-radius:2px;display:inline-block}
+.kv{display:flex;flex-direction:column;line-height:1.1}
+.kv b{font-family:"Barlow Condensed";font-size:21px;white-space:nowrap}
+.kv span{font-size:12.5px;color:var(--mut)}
+.capm{flex:1 1 220px;max-width:340px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--grn)}
+.top .go{margin-left:auto}
+.app{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:calc(100% - 60px)}
+nav{background:#0d1014;border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;color:var(--mut);text-decoration:none;font-weight:500;min-height:44px}
+nav a.on{background:var(--pan2);color:var(--ink);box-shadow:inset 3px 0 0 var(--grn)}
+nav a:hover{color:var(--ink)}
+nav svg{width:18px;height:18px;flex:none}
+main{padding:20px max(2vw,16px) 40px}
+.sub{color:var(--mut);margin:0 0 16px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.p{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.big{font-family:"Barlow Condensed";font-size:clamp(30px,3.4vw,44px);font-weight:700;line-height:1}
+.mut{color:var(--mut)}.g{color:var(--grn)}.pu{color:var(--pur)}.y{color:var(--yel)}.r{color:var(--red)}
+.sm{font-size:13px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--mut);text-align:left;font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid #1b2129;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.me td{background:#14251b}
+.tag{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.tag.g{border-color:#1f6b3b;color:var(--grn)}.tag.y{border-color:#7a6418;color:var(--yel)}.tag.r{border-color:#7d2420;color:var(--red)}.tag.pu{border-color:#5b3d85;color:var(--pur)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sb{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.4em;gap:8px;align-items:center;font-size:13.5px;margin:4px 0}
+.sb .bar{height:7px}
+.sb b{font-family:"Barlow Condensed";font-size:17px;text-align:right}
+.fig{position:relative;min-height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Barlow;font-size:13px;fill:var(--mut)}
+.alert{border-left:3px solid var(--yel);background:#1a1810;padding:8px 12px;border-radius:4px;margin:6px 0;font-size:14px}
+.alert.r{border-color:var(--red);background:#1d1111}.alert.g{border-color:var(--grn);background:#0f1a13}
+.tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.node{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px;background:var(--pan2)}
+.node.done{border-color:#1f6b3b;background:#0f1a13}
+.node.act{border-color:var(--pur)}
+.node.lock{opacity:.55}
+.node h3{font-size:16.5px;margin:0}
+.dcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.ovr{font-family:"Barlow Condensed";font-size:46px;font-weight:700;line-height:1;color:var(--pur)}
+.dlg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.dlg.on{display:flex}
+.dlg .p{max-width:520px;width:100%;max-height:90%;overflow:auto}
+details summary{cursor:pointer;color:var(--blu);min-height:32px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--pan2);border:1px solid var(--grn);padding:10px 16px;border-radius:8px;z-index:30;display:none;max-width:92vw}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.btnl{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:6px;background:var(--grn);color:#04150a;font-weight:600;text-decoration:none}
+.mapw{position:relative;width:100%;margin:auto}
+.trk{width:100%;height:auto;max-height:680px;display:block;margin:auto}
+.trk text{font-family:Barlow;paint-order:stroke;stroke:#12161b;stroke-width:6px}
+.trk .cl{font-size:19px;fill:#c9d2da}.trk .zl{font-size:24px;fill:var(--grn);font-weight:600}.trk .sl{font-size:24px;fill:#e8edf2;font-weight:600}.trk .cc{font-size:24px;fill:#fff;font-weight:700}
+.ty{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:3px solid var(--c);font:700 11px Barlow;color:var(--ink)}
+.stint{display:flex;gap:3px;margin-top:8px;height:26px}.st{background:color-mix(in srgb,var(--c) 30%,#12161b);border-top:3px solid var(--c);border-radius:3px;font-size:12.5px;padding:2px 6px;overflow:hidden;white-space:nowrap}
+.live{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:14px}
+.live2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:14px;margin-top:14px}
+.tw td{padding:5px 6px;cursor:pointer}.tw tr.selr td{outline:1px solid var(--pur)}
+.tower{max-height:720px;overflow:auto}
+.tele{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px}
+.wheels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wh{border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center;background:linear-gradient(to top,color-mix(in srgb,var(--c) 35%,transparent) var(--w),transparent var(--w))}
+.wh b{display:block;font:700 18px "Barlow Condensed"}.wh span{font-size:12.5px;color:var(--mut)}
+.fig.sm2{min-height:120px;margin-top:10px}
+.ev.me{color:var(--grn)}.ev.sc{color:var(--yel)}.ev.bad{color:var(--red)}
+@media(max-width:1000px){.live,.live2{grid-template-columns:minmax(0,1fr)}.tele{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:1100px){.c3{grid-column:span 6}.c4,.c5,.c7,.c8{grid-column:span 12}.c6{grid-column:span 12}.tree{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px;position:sticky;top:0}nav a{flex:none;padding:8px 10px}nav a.on{box-shadow:inset 0 -3px 0 var(--grn)}.c3{grid-column:span 12}.dcard{grid-template-columns:minmax(0,1fr)}.top .go{margin-left:0}.top{position:static}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}h1{font-size:28px}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s}}
+</style>
+</head>
+<body>
+<header class="top" id="top"></header>
+<div class="app">
+<nav id="nav" aria-label="Màn hình"></nav>
+<main id="main"><p class="mut">Đang khởi động pit wall…</p></main>
+</div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="p" id="dlgb"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="i18n.js"></script>
+<script src="tracks.js"></script>
+<script src="race.js"></script>
+<script>
+{
+const CAP=215, ROLL=2, RACES=24;
+const TEAMS=[
+{id:"mer",n:"Mercedes",pu:"Mercedes",pos:1,pts:736,col:"#2fc9b4",car:[93,94,90,88,91,90],fin:[633.4,133.1]},
+{id:"fer",n:"Ferrari",pu:"Ferrari",pos:2,pts:545,col:"#e8463c",car:[90,89,88,87,86,87],fin:null},
+{id:"rbr",n:"Red Bull",pu:"Red Bull Ford",pos:3,pts:485,col:"#4b63e0",car:[89,86,88,85,89,85],fin:[379.6,9.4]},
+{id:"mcl",n:"McLaren",pu:"Mercedes",pos:4,pts:484,col:"#ff9a2e",car:[90,94,87,89,84,86],fin:[588.5,-17.4]},
+{id:"rb",n:"Racing Bulls",pu:"Red Bull Ford",pos:5,pts:116,col:"#7f9bff",car:[80,86,79,78,80,80],fin:null},
+{id:"alp",n:"Alpine",pu:"Mercedes",pos:6,pts:89,col:"#3d8fe8",car:[77,94,77,76,77,82],fin:[287.6,8.0]},
+{id:"has",n:"Haas",pu:"Ferrari",pos:7,pts:32,col:"#b9bec4",car:[74,89,74,75,74,80],fin:[147.4,6.7]},
+{id:"aud",n:"Audi",pu:"Audi",pos:8,pts:29,col:"#c9c9c9",car:[75,80,76,74,76,76],fin:null},
+{id:"wil",n:"Williams",pu:"Mercedes",pos:9,pts:16,col:"#3fb6ff",car:[72,94,72,73,75,78],fin:[244.0,-25.1]},
+{id:"amr",n:"Aston Martin",pu:"Honda",pos:10,pts:7,col:"#25a06a",car:[74,72,73,72,71,70],fin:[344.2,-28.5]},
+{id:"cad",n:"Cadillac",pu:"Ferrari",pos:11,pts:0,col:"#d8c48a",car:[68,89,69,70,69,72],fin:[0.6,-121.9]}];
+const CARK=["Aero","Power unit","Chassis","Tyre mgmt","Hiệu suất (drag)","Độ bền"];
+const CARW=[.3,.22,.2,.13,.15,0];
+const ATR=[70,75,80,85,90,95,100,105,110,115,115];
+/* st: pace, racecraft, consistency, experience, wet, tyre */
+const DR=[
+["ver","Max Verstappen","NED",1997,"rbr",70,341,[97,97,94,90,98,92],"Quyết liệt, không khoan nhượng","Tốc độ một vòng, đua mưa, đọc cuộc đua","Dễ va chạm khi bị dồn ép"],
+["ant","Kimi Antonelli","ITA",2006,"mer",2,442,[93,87,86,64,85,85],"Trẻ, bình tĩnh, học rất nhanh","Tốc độ thuần, nhà vô địch 2026","Kinh nghiệm còn ít"],
+["rus","George Russell","GBR",1998,"mer",34,294,[91,88,89,80,86,86],"Kỷ luật, phân tích, có tố chất thủ lĩnh","Phân hạng, ổn định","Đôi khi quá mạo hiểm khi vượt"],
+["nor","Lando Norris","GBR",1999,"mcl",30,284,[92,88,86,79,87,88],"Cởi mở, tự phê bình cao","Tốc độ, quản lý lốp","Xuất phát và vòng 1 chưa đều"],
+["ham","Lewis Hamilton","GBR",1985,"fer",60,283,[91,93,88,99,93,90],"Thủ lĩnh, kinh nghiệm dày, có tầm ảnh hưởng","Racecraft, đua mưa, quản lý lốp","Tuổi tác, cần xe hợp ý"],
+["lec","Charles Leclerc","MON",1997,"fer",34,262,[95,88,84,83,86,83],"Đam mê, cảm xúc mạnh","Phân hạng xuất sắc","Hay mắc lỗi dưới áp lực"],
+["pia","Oscar Piastri","AUS",2001,"mcl",13,200,[90,86,85,68,80,87],"Điềm tĩnh, ít nói","Quản lý lốp, ổn định cảm xúc","Mùa 2026 xuống phong độ"],
+["had","Isack Hadjar","FRA",2004,"rbr",5,130,[86,82,80,56,78,79],"Bốc lửa, nhiều tham vọng","Tốc độ một vòng","Kinh nghiệm, kiểm soát cảm xúc"],
+["law","Liam Lawson","NZL",2002,"rb",1,91,[82,82,76,56,76,78],"Gan lì, không ngại va chạm","Phòng thủ, racecraft","Phân hạng chưa ổn định"],
+["lin","Arvid Lindblad","GBR",2007,"rb",0.75,38,[81,77,72,42,74,74],"Tân binh trẻ nhất, tự tin","Tiềm năng tốc độ","Rất thiếu kinh nghiệm"],
+["gas","Pierre Gasly","FRA",1996,"alp",12,54,[82,82,82,78,82,80],"Chín chắn, gắn bó đội","Ổn định, đóng góp phát triển xe","Trần tốc độ có giới hạn"],
+["col","Franco Colapinto","ARG",2003,"alp",0.75,35,[79,78,72,48,73,74],"Hồn nhiên, được fan yêu mến","Thích nghi nhanh","Dễ mắc lỗi, va chạm"],
+["bea","Oliver Bearman","GBR",2005,"has",1,24,[83,80,76,50,77,77],"Trẻ, tự tin, chịu áp lực tốt","Tốc độ, tiềm năng lớn","Kỷ luật đường đua (điểm phạt)"],
+["cam","Rafael Câmara","BRA",2005,"has",1,0,[77,72,72,30,70,72],"Tân binh, khiêm tốn","Tiềm năng từ giải trẻ","Chưa có kinh nghiệm F1"],
+["hul","Nico Hülkenberg","GER",1987,"aud",7,14,[81,81,83,90,80,80],"Điềm đạm, đáng tin","Kinh nghiệm, phản hồi kỹ thuật","Tốc độ đã chững lại"],
+["bor","Gabriel Bortoleto","BRA",2004,"aud",2,15,[81,78,78,48,76,77],"Chăm chỉ, cầu tiến","Ổn định so với tuổi","Kinh nghiệm"],
+["sai","Carlos Sainz","ESP",1994,"wil",13,11,[86,86,87,84,85,88],"Cầu toàn, chiến thuật","Quản lý lốp, chiến lược","Thiếu một chút tốc độ đỉnh"],
+["alb","Alexander Albon","THA",1996,"wil",12,5,[84,82,83,76,80,83],"Dễ chịu, tinh thần đồng đội","Tối đa hoá xe yếu","Bất ổn khi xe khó lái"],
+["alo","Fernando Alonso","ESP",1981,"amr",20,7,[87,94,88,100,90,89],"Cáo già, mưu lược, nói thẳng","Racecraft, đọc cuộc đua","Tuổi tác"],
+["str","Lance Stroll","CAN",1998,"amr",12,0,[77,76,72,78,80,74],"Kín tiếng","Xuất phát tốt, đua mưa","Phân hạng yếu"],
+["per","Sergio Pérez","MEX",1990,"cad",8,0,[82,84,77,92,79,92],"Lão luyện, giỏi giữ lốp","Quản lý lốp, đua đường phố","Phân hạng, áp lực đồng đội"],
+["bot","Valtteri Bottas","FIN",1989,"cad",5,0,[82,78,85,92,78,81],"Thoải mái, chuyên nghiệp","Ổn định, phát triển xe","Racecraft khi tranh chấp"],
+["oco","Esteban Ocon","FRA",1996,null,7,7,[79,80,79,82,80,78],"Lì lợm, tự lập","Phòng thủ, kinh nghiệm","Hay mâu thuẫn đồng đội"],
+["tsu","Yuki Tsunoda","JPN",2000,null,3,1,[82,78,72,66,76,75],"Thẳng tính, nhiệt","Tốc độ một vòng","Kiểm soát cảm xúc"],
+["hir","Ryo Hirakawa","JPN",1994,null,1,1,[74,74,76,55,73,74],"Điềm tĩnh, dự bị","Kinh nghiệm xe nguyên mẫu","Ít chặng F1"]
+].map(a=>({id:a[0],n:a[1],nat:a[2],b:a[3],t0:a[4],sal:a[5],p26:a[6],st:a[7],pers:a[8],str:a[9],weak:a[10]}));
+const DRK=["Pace","Racecraft","Consistency","Experience","Wet","Tyre mgmt"];
+const ovr=d=>Math.round(d.st[0]*.3+d.st[1]*.2+d.st[2]*.15+d.st[3]*.1+d.st[4]*.1+d.st[5]*.15);
+const GP=window.TRACKS.map(t=>t.gp);
+const PTS=[25,18,15,12,10,8,6,4,2,1];
+const RND=[
+{id:"a1",a:"Aero",n:"Sàn xe thế hệ 2 (floor)",c:6,r:3,h:30,e:{0:3},q:[]},
+{id:"a2",a:"Aero",n:"Cánh trước active aero, bản đồ Corner Mode",c:5,r:2,h:20,e:{0:2,4:1},q:["a1"]},
+{id:"a3",a:"Aero",n:"Cánh sau ít lực cản (Straight Mode)",c:5,r:2,h:20,e:{4:3},q:["a1"]},
+{id:"a4",a:"Aero",n:"Sidepod làm mát mới",c:4,r:2,h:15,e:{0:2,5:1},q:[]},
+{id:"a5",a:"Aero",n:"Gói nâng cấp B-spec",c:12,r:4,h:50,e:{0:5,4:2},q:["a2","a3","a4"]},
+{id:"c1",a:"Chassis",n:"Giảm khối lượng về 768 kg",c:4,r:2,h:0,e:{2:2},q:[]},
+{id:"c2",a:"Chassis",n:"Hình học hệ treo",c:6,r:3,h:0,e:{2:3,3:1},q:["c1"]},
+{id:"c3",a:"Chassis",n:"Brake-by-wire và thu hồi năng lượng",c:5,r:2,h:0,e:{2:2,1:1},q:["c1"]},
+{id:"c4",a:"Chassis",n:"Quản lý nhiệt lốp",c:4,r:2,h:0,e:{3:3},q:[]},
+{id:"p1",a:"Power unit",n:"Phần mềm triển khai ERS (350 kW)",c:3,r:1,h:0,e:{1:2},q:[]},
+{id:"p2",a:"Power unit",n:"Quản lý nhiệt pin",c:6,r:3,h:0,e:{1:2,5:2},q:["p1"]},
+{id:"p3",a:"Power unit",n:"Hiệu chỉnh nhiên liệu bền vững 100%",c:4,r:2,h:0,e:{1:2},q:["p1"]},
+{id:"p4",a:"Power unit",n:"Chương trình độ bền",c:5,r:3,h:0,e:{5:4},q:[]}];
+const DEPT=[["aero","Khí động học",230],["des","Thiết kế và chassis",180],["pu","Tích hợp PU",90],["ops","Vận hành đường đua",120],["pit","Đội pit",22],["sim","Simulator",35]];
+const FAC=[["wt","Hầm gió","+10% giờ hầm gió mỗi cấp"],["cfd","Cụm CFD","Dự án aero rẻ hơn 0,5 tr$ mỗi cấp"],["fac","Xưởng sản xuất","Mỗi cấp: 15% khả năng dự án xong sớm"]];
+const SPON=[["Nhà tài trợ chính (mẫu)",3.2],["Đối tác kỹ thuật (mẫu)",1.1],["Đối tác năng lượng (mẫu)",0.8],["Tài trợ nhỏ, 6 hãng (mẫu)",0.7]];
+
+let S, seed=7;
+const rnd=()=>{seed=seed*16807%2147483647;return (seed-1)/2147483646};
+const gauss=()=>{let u=0;for(let i=0;i<6;i++)u+=rnd();return u-3};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const m=v=>window.LANG==="en"?(v<0?"-":"")+"$"+Math.abs(Math.round(v*10)/10).toFixed(1)+"M":(Math.round(v*10)/10).toLocaleString("vi-VN",{minimumFractionDigits:1,maximumFractionDigits:1})+" tr$";
+const T=id=>TEAMS.find(t=>t.id===id);
+const D=id=>DR.find(d=>d.id===id);
+const carScore=id=>S.car[id].reduce((s,v,i)=>s+v*CARW[i],0);
+const opsPerRace=()=>4.6+DEPT.reduce((s,d)=>s+S.dept[d[0]]*.12,0);
+const myLine=()=>S.line[S.team];
+const atr=()=>{const st=standings();const p=S.round>=12?st.findIndex(x=>x.id===S.team):T(S.team).pos-1;return ATR[Math.max(0,p)]};
+function standings(){return TEAMS.map(t=>({id:t.id,p:S.tp[t.id]||0})).sort((a,b)=>b.p-a.p||T(a.id).pos-T(b.id).pos)}
+function dstand(){return Object.values(S.line).flat().map(id=>({id,p:S.dp[id]||0})).sort((a,b)=>b.p-a.p)}
+function projected(){return S.spent+opsPerRace()*(RACES-S.round)}
+function capStatus(v){const over=(v-CAP-ROLL)/CAP*100;if(over>=5)return["Vi phạm nghiêm trọng (≥5%)","r"];if(over>0)return["Vi phạm nhỏ (<5%)","y"];if(v>CAP*.95)return["Sát trần","y"];return["Trong trần","g"]}
+function log(cat,txt,amt,cap){S.ledger.unshift({r:S.round,cat,txt,amt,cap})}
+
+function newGame(team){
+  seed=7;
+  S={team,round:0,spent:0,cash:0,hrs:0,salCap:false,tp:{},dp:{},res:[],ledger:[],car:{},line:{},free:[],rnd:{done:[],act:[]},dept:{},fac:{wt:1,cfd:1,fac:1},morale:72,news:[],setup:{df:5,rh:5,su:5},reserve:"hir",gridPen:0,comp:[["ICE (động cơ đốt trong)",2.5,4,7],["MGU-K",1,4,6],["Pin năng lượng (ES)",1.2,3,5],["Hộp số",.8,5,5],["Phanh",.3,12,9],["Sàn xe",.6,8,6]].map(x=>({n:x[0],c:x[1],max:x[2],d:x[3],h:100,u:1}))};
+  TEAMS.forEach(t=>{S.car[t.id]=t.car.slice();S.line[t.id]=DR.filter(d=>d.t0===t.id).map(d=>d.id)});
+  S.free=DR.filter(d=>!d.t0).map(d=>d.id);
+  DR.forEach(d=>S.sal=Object.assign(S.sal||{},{[d.id]:d.sal}));
+  DEPT.forEach(d=>S.dept[d[0]]=2);
+  const t=T(team);S.cash=t.fin&&t.fin[0]>100?Math.round(t.fin[0]*1.27*.55):140;
+  S.cash=Math.max(S.cash,140);
+  for(let i=0;i<3;i++)simRace(true);
+  S.news.unshift("Đã chạy sẵn 3 chặng đầu để pit wall có dữ liệu. Chặng tiếp theo: GP "+GP[S.round]+".");
+}
+function simRace(silent){if(S.round>=RACES)return;applyResult(window.RACE.instant(S.round,{len:.25}),silent)}
+function applyResult(res,silent){
+  if(S.round>=RACES)return;
+  const gp=GP[S.round],wet=res.wet;
+  const rows=res.rows.map(r=>({...r,p:r.pos&&r.pos<=10?PTS[r.pos-1]:0}));
+  rows.forEach(r=>{S.dp[r.id]=(S.dp[r.id]||0)+r.p;S.tp[r.tid]=(S.tp[r.tid]||0)+r.p});
+  S.res.push({gp,wet,rows:rows.map(r=>({id:r.id,tid:r.tid,pos:r.pos,p:r.p,dsq:r.dsq}))});
+  S.round++;
+  TEAMS.forEach(t=>{if(t.id!==S.team&&rnd()<.55){const k=Math.floor(rnd()*6);S.car[t.id][k]=Math.min(99,+(S.car[t.id][k]+rnd()*1.1).toFixed(1))}});
+  const ops=opsPerRace();S.spent+=ops;log("Vận hành","Chi phí vận hành GP "+gp,-ops,true);
+  const sal=myLine().reduce((s,id)=>s+S.sal[id],0)/RACES;S.cash-=ops+sal+1.4;
+  log("Lương tay đua","Lương 2 tay đua (ngoài cost cap)",-sal,false);
+  const mine=rows.filter(r=>r.tid===S.team);
+  const inc=SPON.reduce((s,x)=>s+x[1],0)+mine.reduce((s,r)=>s+r.p,0)*.08;
+  S.cash+=inc;log("Thu","Tài trợ + thưởng điểm GP "+gp,inc,false);
+  S.hrs+=Math.round(12*atr()/100*(1+(S.fac.wt-1)*.1));
+  S.comp.forEach(c=>c.h=Math.max(5,c.h-(c.d*(.7+rnd()*.6))));
+  S.rnd.act.forEach(a=>{a.left-=1;if(a.left>0&&rnd()<(S.fac.fac-1)*.15)a.left-=1});
+  S.rnd.act.filter(a=>a.left<=0).forEach(a=>{const n=RND.find(x=>x.id===a.id);Object.entries(n.e).forEach(([k,v])=>S.car[S.team][k]=Math.min(99,S.car[S.team][k]+v));S.rnd.done.push(a.id);S.news.unshift("R&D hoàn tất: "+n.n+".")});
+  S.rnd.act=S.rnd.act.filter(a=>a.left>0);
+  const best=Math.min(...mine.map(r=>r.pos||99));
+  S.morale=Math.max(30,Math.min(95,S.morale+(best<=10?3:-2)));
+  const lbl=r=>r.pos?"P"+r.pos:r.dsq?"DSQ":"DNF";
+  if(!silent){S.news.unshift("GP "+gp+(wet?" (mưa)":"")+": "+mine.map(r=>D(r.id).n+" "+lbl(r)).join(", ")+".");toast("Xong GP "+gp+": "+mine.map(r=>D(r.id).n.split(" ").pop()+" "+lbl(r)).join(" · "))}
+  render();
+  if(S.round===RACES)endSeason();
+}
+function endSeason(){
+  const st=capStatus(S.spent),pos=standings().findIndex(x=>x.id===S.team)+1;
+  let pen="Không có án phạt tài chính.";
+  if(st[1]==="y"&&S.spent>CAP+ROLL)pen="Vi phạm nhỏ: phạt tiền và có thể bị cắt thời gian hầm gió/CFD (tiền lệ: Williams 2025 bị cắt 1,5% trong 12 tháng).";
+  if(st[1]==="r")pen="Vi phạm nghiêm trọng: FIA có thể trừ điểm vô địch, cấm thi đấu hoặc cắt mạnh thời gian phát triển.";
+  dlg("<h2>Hết mùa 2027</h2><p>Đội về <b>P"+pos+"</b> với <b>"+(S.tp[S.team]||0)+" điểm</b>. Chi trong cost cap: <b>"+m(S.spent)+"</b> / "+m(CAP)+".</p><div class='alert "+st[1]+"'>"+esc(st[0])+". "+esc(pen)+"</div><div class='row' style='margin-top:12px'><button class='pri' data-a='restart'>Chơi lại mùa mới</button><button data-a='close'>Xem lại số liệu</button></div>");
+}
+
+/* ---------- views ---------- */
+const ICON={flag:"M5 21V4M5 4h11l-2 4 2 4H5",tong:"M3 13h4v8H3zM10 3h4v18h-4zM17 9h4v12h-4z",ql:"M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",xe:"M3 14h18l-2-5H8l-3 5zM6 17a2 2 0 1 0 0.1 0M18 17a2 2 0 1 0 0.1 0",td:"M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c1-4 4-6 8-6s7 2 8 6",cn:"M4 8h13l-3-3M20 16H7l3 3",ns:"M4 6h16v12H4zM8 12h8M12 9v6",rd:"M6 4v6M18 4v6M6 10h12M12 10v10M6 14v6M18 14v6",luat:"M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4",lich:"M4 6h16v14H4zM4 10h16M9 3v5M15 3v5"};
+const VIEWS=[["tong-quan","Tổng quan","tong"],["dua","Chặng đua","flag"],["quan-ly","Quản lý đội","ql"],["xe","Xe","xe"],["tay-dua","Tay đua","td"],["chuyen-nhuong","Chuyển nhượng","cn"],["ngan-sach","Ngân sách","ns"],["rnd","R&D","rd"],["luat-fia","Luật FIA","luat"],["lich","Lịch và kết quả","lich"]];
+function view(){const h=location.hash.slice(1);return VIEWS.some(v=>v[0]===h)?h:"tong-quan"}
+
+function renderTop(){
+  const t=T(S.team),pr=projected(),st=capStatus(pr),pct=Math.min(100,S.spent/CAP*100),ppct=Math.min(100,pr/CAP*100);
+  $("top").innerHTML=`<div class="brand"><span class="sw" style="background:${t.col}"></span>${esc(t.n)} <span class="mut sm" style="font-family:Barlow;font-weight:500">mùa 2027</span></div>
+  <div class="kv"><b>${S.round<RACES?"R"+(S.round+1)+" · "+esc(GP[S.round]):"Hết mùa"}</b><span>chặng ${Math.min(S.round+1,RACES)}/${RACES}</span></div>
+  <div class="kv"><b class="${S.cash<20?"r":""}">${m(S.cash)}</b><span>quỹ tiền mặt</span></div>
+  <div class="kv capm"><span>Cost cap: ${m(S.spent)} / ${m(CAP)} · dự phóng <b class="${st[1]}" style="font-size:14px;font-family:Barlow">${m(pr)}</b></span><div class="bar" style="margin-top:5px"><i style="width:${pct}%;background:var(--${st[1]==="g"?"grn":st[1]==="y"?"yel":"red"})"></i><i style="position:absolute;top:0;left:${ppct}%;width:2px;background:var(--ink)"></i></div></div>
+  <div class="row go" role="group" aria-label="Language"><button data-lang="en" style="${window.LANG==="en"?"border-color:var(--grn);color:var(--grn)":""}">EN</button><button data-lang="vi" style="${window.LANG!=="en"?"border-color:var(--grn);color:var(--grn)":""}">VI</button></div><button data-a="restart">Đổi đội</button><a class="btnl" href="#dua" ${S.round>=RACES?'aria-disabled="true"':""}>Vào chặng đua ▸</a>`;
+}
+function renderNav(){const v=view();$("nav").innerHTML=VIEWS.map(x=>`<a href="#${x[0]}" class="${x[0]===v?"on":""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${ICON[x[2]]}"/></svg>${x[1]}</a>`).join("")}
+function alerts(){
+  const a=[],pr=projected(),st=capStatus(pr);
+  if(st[1]!=="g")a.push([st[1],"Dự phóng cost cap cuối mùa "+m(pr)+": "+st[0]+". Cắt bớt dự án hoặc nhân sự."]);
+  if(S.cash<25)a.push(["r","Quỹ tiền mặt thấp ("+m(S.cash)+"). Đội có thể không trả nổi lương."]);
+  if(S.salCap){const s=myLine().reduce((x,id)=>x+S.sal[id],0);if(s>30)a.push(["y","Tổng lương 2 tay đua "+m(s)+" vượt trần lương thử nghiệm 30 tr$."])}
+  if(!S.rnd.act.length&&S.round<RACES)a.push(["y","Không có dự án R&D nào đang chạy. Đối thủ vẫn đang phát triển xe."]);
+  if(!a.length)a.push(["g","Mọi chỉ số tuân thủ đang ổn."]);
+  return a.map(x=>`<div class="alert ${x[0]}">${esc(x[1])}</div>`).join("");
+}
+function vTong(){
+  const st=standings(),me=st.findIndex(x=>x.id===S.team)+1,max=Math.max(1,st[0].p),last=S.res[S.res.length-1];
+  const myDr=myLine().map(id=>({id,p:S.dp[id]||0,pos:dstand().findIndex(x=>x.id===id)+1}));
+  return `<h1>${me<=3?"Đội đang ở P"+me+", nhóm dẫn đầu":me<=5?"Đội đang ở P"+me+", trong top 5":"Đội đang ở P"+me+", cách top 5 "+Math.max(0,(st[4]?.p||0)-(S.tp[S.team]||0))+" điểm"}</h1><p class="sub">Sau ${S.round} chặng. Xe hiện đạt ${carScore(S.team).toFixed(1)} điểm hiệu năng, hạng ${rankCar()}/11 trên grid.</p>
+  <div class="grid">
+  <div class="p c3"><span class="mut sm">Vị trí đội</span><div class="big">P${me}</div><span class="sm">${S.tp[S.team]||0} điểm · 2026: P${T(S.team).pos}</span></div>
+  <div class="p c3"><span class="mut sm">Quỹ tiền mặt</span><div class="big">${m(S.cash)}</div><span class="sm mut">ước tính từ doanh thu 2025</span></div>
+  <div class="p c3"><span class="mut sm">Cost cap đã dùng</span><div class="big">${(S.spent/CAP*100).toFixed(0)}%</div><span class="sm">${m(CAP-S.spent)} còn lại</span></div>
+  <div class="p c3"><span class="mut sm">Giờ hầm gió (ATR ${atr()}%)</span><div class="big">${S.hrs}</div><span class="sm">${S.rnd.act.length} dự án R&D đang chạy</span></div>
+  <div class="p c7"><h2>Bảng xếp hạng đội</h2>${st.map((x,i)=>`<div class="sb" style="grid-template-columns:2em 7.5em minmax(0,1fr) 3em"><span class="num mut">${i+1}</span><span style="${x.id===S.team?"color:var(--grn);font-weight:600":""}">${esc(T(x.id).n)}</span><div class="bar"><i style="width:${x.p/max*100}%;background:${T(x.id).col}"></i></div><b>${x.p}</b></div>`).join("")}</div>
+  <div class="p c5"><h2>Cảnh báo pit wall</h2>${alerts()}<h3 style="margin-top:14px">Tay đua của đội</h3>${myDr.map(d=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(D(d.id).n)}</span><span class="num">P${d.pos} · ${d.p} đ</span></div>`).join("")}
+  <h3 style="margin-top:14px">Tin mới</h3>${S.news.slice(0,4).map(n=>`<p class="sm" style="margin:4px 0">${esc(n)}</p>`).join("")}</div>
+  ${dTable()}
+  ${last?`<div class="p c12"><h2>Kết quả gần nhất: GP ${esc(last.gp)}${last.wet?" (mưa)":""}</h2><div class="scroll"><table><thead><tr><th class="n">Pos</th><th>Tay đua</th><th>Đội</th><th class="n">Điểm</th></tr></thead><tbody>${last.rows.slice(0,10).map(r=>`<tr class="${r.tid===S.team?"me":""}"><td class="n">${r.pos||"DNF"}</td><td>${esc(D(r.id).n)}</td><td>${esc(T(r.tid).n)}</td><td class="n">${r.p}</td></tr>`).join("")}</tbody></table></div></div>`:""}
+  </div>`;
+}
+function dTable(){
+  const st=dstand(),lead=st[0]?st[0].p:0,w={},pod={},dnf={};
+  S.res.forEach(r=>r.rows.forEach(x=>{if(x.pos===1)w[x.id]=(w[x.id]||0)+1;if(x.pos&&x.pos<=3)pod[x.id]=(pod[x.id]||0)+1;if(!x.pos)dnf[x.id]=(dnf[x.id]||0)+1}));
+  return `<div class="p c12"><h2>Bảng xếp hạng tay đua</h2><div class="scroll"><table><thead><tr><th class="n">Pos</th><th>Tay đua</th><th>Đội</th><th class="n">Thắng</th><th class="n">Podium</th><th class="n">DNF</th><th class="n">Điểm</th><th class="n">Cách P1</th></tr></thead><tbody>${st.map((x,i)=>{const tm=teamOf(x.id);return `<tr class="${tm===S.team?"me":""}"><td class="n">${i+1}</td><td><span class="sw" style="height:12px;width:4px;background:${T(tm).col};margin-right:8px"></span>${esc(D(x.id).n)}</td><td class="mut">${esc(T(tm).n)}</td><td class="n ${w[x.id]?"pu":""}">${w[x.id]||0}</td><td class="n">${pod[x.id]||0}</td><td class="n">${dnf[x.id]||0}</td><td class="n"><b>${x.p}</b></td><td class="n mut">${i?"-"+(lead-x.p):""}</td></tr>`}).join("")}</tbody></table></div><p class="note">Tay đua mới ký giữ nguyên số điểm đã có; điểm đội chỉ tính từ khi đua cho đội.</p></div>`;
+}
+function rankCar(){return TEAMS.map(t=>carScore(t.id)).sort((a,b)=>b-a).indexOf(carScore(S.team))+1}
+function vQL(){
+  return `<h1>Quản lý đội</h1><p class="sub">Nhân sự và cơ sở vật chất tính vào cost cap. Tinh thần đội: <b class="${S.morale>60?"g":"y"}">${S.morale}/100</b>.</p>
+  <div class="grid"><div class="p c7"><h2>Phòng ban</h2><div class="scroll"><table><thead><tr><th>Phòng ban</th><th class="n">Nhân sự</th><th>Cấp</th><th class="n">Chi/chặng</th><th></th></tr></thead><tbody>
+  ${DEPT.map(d=>{const l=S.dept[d[0]];return `<tr><td>${d[1]}</td><td class="n">${Math.round(d[2]*(.8+l*.1))}</td><td><span class="num">${"■".repeat(l)}<span class="mut">${"■".repeat(5-l)}</span></span></td><td class="n">${m(l*.12)}</td><td><button data-a="dept" data-k="${d[0]}" ${l>=5?"disabled":""}>Nâng (${m(2+l*1.5)})</button></td></tr>`}).join("")}
+  </tbody></table></div><p class="note">Mỗi cấp tăng chi vận hành 0,12 tr$/chặng. Đội pit và Simulator cộng trực tiếp vào kết quả đua. Số nhân sự là mẫu.</p></div>
+  <div class="p c5"><h2>Cơ sở vật chất</h2>${FAC.map(f=>`<div class="node"><div class="row" style="justify-content:space-between"><h3>${f[1]} · cấp ${S.fac[f[0]]}</h3><button data-a="fac" data-k="${f[0]}" ${S.fac[f[0]]>=5?"disabled":""}>Nâng (${m(5*S.fac[f[0]])})</button></div><span class="sm mut">${f[2]}</span></div>`).join("")}
+  <p class="note">Từ 2026 khấu hao tài sản tính trong cost cap; game đơn giản hoá bằng cách tính toàn bộ chi phí nâng cấp.</p></div>
+  <div class="p c6"><h2>Tài trợ</h2><table><tbody>${SPON.map(s=>`<tr><td>${s[0]}</td><td class="n">${m(s[1])}/chặng</td></tr>`).join("")}<tr><td>Thưởng theo điểm</td><td class="n">0,08 tr$/điểm</td></tr></tbody></table><p class="note">Nhà tài trợ là dữ liệu mẫu, không dùng thương hiệu thật.</p></div>
+  <div class="p c6"><h2>Ban điều hành</h2><table><tbody>${[["Team principal","Chiến lược, tinh thần",84],["Technical director","Tốc độ R&D",81],["Head of aero","Hiệu quả hầm gió",79],["Sporting director","Chiến thuật đua",77]].map(r=>`<tr><td>${r[0]}</td><td class="mut sm">${r[1]}</td><td class="n num">${r[2]}</td></tr>`).join("")}</tbody></table><p class="note">Lương 3 người cao nhất nằm ngoài cost cap. Chỉ số ban điều hành là mẫu.</p></div></div>`;
+}
+function vXe(){
+  const me=S.car[S.team],avg=CARK.map((_,i)=>TEAMS.reduce((s,t)=>s+S.car[t.id][i],0)/11),best=CARK.map((_,i)=>Math.max(...TEAMS.map(t=>S.car[t.id][i])));
+  const weakest=me.map((v,i)=>[v-best[i],i]).sort((a,b)=>a[0]-b[0])[0];
+  return `<h1>Xe 2027: yếu nhất ở ${CARK[weakest[1]]}, kém đội tốt nhất ${(-weakest[0]).toFixed(1)}</h1><p class="sub">Power unit ${esc(T(S.team).pu)}. Chỉ số xe là ước tính của game, dựa trên điểm đội mùa 2026.</p>
+  <div class="grid"><div class="p c6"><h2>Biểu đồ hiệu năng</h2><div class="fig" id="radar"></div><div class="row sm"><span><i class="sw" style="height:10px;width:10px;background:var(--grn)"></i> Xe của đội</span><span><i class="sw" style="height:10px;width:10px;background:var(--pur)"></i> Tốt nhất grid</span><span><i class="sw" style="height:10px;width:10px;background:var(--mut)"></i> Trung bình</span></div></div>
+  <div class="p c6"><h2>Bảng chỉ số</h2><div class="scroll"><table><thead><tr><th>Hạng mục</th><th class="n">Đội</th><th class="n">TB grid</th><th class="n">Tốt nhất</th><th class="n">Chênh</th></tr></thead><tbody>${CARK.map((k,i)=>`<tr><td>${k}</td><td class="n num" style="font-size:17px">${me[i].toFixed(1)}</td><td class="n">${avg[i].toFixed(1)}</td><td class="n pu">${best[i].toFixed(1)}</td><td class="n ${me[i]>=best[i]?"pu":me[i]>=avg[i]?"g":"r"}">${(me[i]-best[i]).toFixed(1)}</td></tr>`).join("")}<tr><td><b>Hiệu năng tổng</b></td><td class="n num" style="font-size:17px">${carScore(S.team).toFixed(1)}</td><td class="n" colspan="3">hạng ${rankCar()}/11</td></tr></tbody></table></div>
+  <h3 style="margin-top:14px">Thông số khung theo luật 2026</h3><table class="sm"><tbody>${[["Khối lượng tối thiểu","768 kg"],["Chiều dài cơ sở tối đa","3.400 mm"],["Chiều rộng tối đa","1.900 mm"],["Power unit","V6 1.6L turbo, ~50% điện"],["MGU-K","350 kW"],["MGU-H","Bỏ"],["Nhiên liệu","100% bền vững"],["Khí động học","Cánh chủ động trước/sau"]].map(r=>`<tr><td class="mut">${r[0]}</td><td class="n">${r[1]}</td></tr>`).join("")}</tbody></table></div>
+  <div class="p c12"><h2>So sánh xe toàn grid</h2><div class="scroll"><table><thead><tr><th>Đội</th><th>PU</th>${CARK.map(k=>`<th class="n">${k}</th>`).join("")}<th class="n">Tổng</th></tr></thead><tbody>${TEAMS.slice().sort((a,b)=>carScore(b.id)-carScore(a.id)).map(t=>`<tr class="${t.id===S.team?"me":""}"><td>${esc(t.n)}</td><td class="mut">${esc(t.pu)}</td>${S.car[t.id].map((v,i)=>`<td class="n ${v===best[i]?"pu":""}">${v.toFixed(1)}</td>`).join("")}<td class="n"><b>${carScore(t.id).toFixed(1)}</b></td></tr>`).join("")}</tbody></table></div></div></div>`;
+}
+function drawRadar(){
+  const s=$("radar");if(!s)return;
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight,cx=W/2,cy=H/2,R=Math.min(W,H)/2-46,n=6,lo=60;
+    const pt=(v,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,r=R*Math.max(0,(v-lo))/(100-lo);return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
+    const poly=arr=>arr.map((v,i)=>pt(v,i).join(",")).join(" ");
+    const avg=CARK.map((_,i)=>TEAMS.reduce((x,t)=>x+S.car[t.id][i],0)/11),best=CARK.map((_,i)=>Math.max(...TEAMS.map(t=>S.car[t.id][i])));
+    let g="";[70,80,90,100].forEach(v=>g+=`<polygon points="${poly(Array(6).fill(v))}" fill="none" stroke="#252d36"/>`);
+    CARK.forEach((k,i)=>{const [x,y]=pt(100,i),[lx,ly]=pt(108,i);g+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#252d36"/><text x="${lx}" y="${ly}" text-anchor="${Math.abs(lx-cx)<8?"middle":lx>cx?"start":"end"}" dominant-baseline="middle">${W<420?k.split(" ")[0]:k}</text>`});
+    g+=`<polygon points="${poly(avg)}" fill="none" stroke="#93a0ad" stroke-dasharray="4 4"/><polygon points="${poly(best)}" fill="none" stroke="#b77bff" stroke-width="1.5"/><polygon points="${poly(S.car[S.team])}" fill="#2fd36b33" stroke="#2fd36b" stroke-width="2.5"/>`;
+    s.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`};
+  const ro=new ResizeObserver(draw);ro.observe(s);
+}
+function dCard(id){const d=D(id),o=ovr(d);return `<div class="p"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:0">${esc(d.n)}</h2><span class="mut sm">${d.nat} · ${2027-d.b} tuổi · lương ${m(S.sal[id])}/năm</span></div><div style="text-align:right"><div class="ovr">${o}</div><span class="sm mut">tổng</span></div></div>
+  <div style="margin:10px 0">${d.st.map((v,i)=>`<div class="sb"><span>${DRK[i]}</span><div class="bar"><i style="width:${(v-50)*2}%;background:${v>=90?"var(--pur)":v>=80?"var(--grn)":"var(--yel)"}"></i></div><b>${v}</b></div>`).join("")}</div>
+  <p class="sm" style="margin:4px 0"><b>Tính cách:</b> ${esc(d.pers)}</p><p class="sm" style="margin:4px 0"><span class="g">Mạnh:</span> ${esc(d.str)}</p><p class="sm" style="margin:4px 0"><span class="r">Yếu:</span> ${esc(d.weak)}</p>
+  <p class="sm mut" style="margin:6px 0 0">Mùa 2026: ${d.p26} điểm · mùa này: ${S.dp[id]||0} điểm</p></div>`}
+function vTD(){
+  const all=Object.values(S.line).flat().concat(S.free);
+  return `<h1>Tay đua</h1><p class="sub">Chỉ số do game ước tính từ điểm mùa 2026, kinh nghiệm và phong độ được báo chí ghi nhận. Thang 50 đến 100.</p>
+  <div class="dcard">${myLine().map(dCard).join("")}</div><div class="grid" style="margin-top:14px">${dTable()}</div>
+  <div class="p" style="margin-top:14px"><h2>Toàn bộ tay đua</h2><div class="scroll"><table><thead><tr><th>Tay đua</th><th>Đội 2027</th>${DRK.map(k=>`<th class="n">${k.slice(0,4)}</th>`).join("")}<th class="n">Tổng</th><th class="n">Lương</th><th class="n">Điểm 26</th></tr></thead><tbody>
+  ${all.map(D).sort((a,b)=>ovr(b)-ovr(a)).map(d=>{const tm=teamOf(d.id);return `<tr class="${tm===S.team?"me":""}"><td>${esc(d.n)}</td><td class="mut">${tm?esc(T(tm).n):"Tự do"}</td>${d.st.map(v=>`<td class="n ${v>=90?"pu":""}">${v}</td>`).join("")}<td class="n"><b>${ovr(d)}</b></td><td class="n">${m(S.sal[d.id])}</td><td class="n">${d.p26}</td></tr>`}).join("")}</tbody></table></div>
+  <p class="note">Lương 2026 theo ước tính RacingNews365 (qua NBC). Lương Câmara, Tsunoda, Hirakawa là ước tính của game.</p></div>`;
+}
+function teamOf(id){return Object.keys(S.line).find(t=>S.line[t].includes(id))||null}
+function attract(){const p=standings().findIndex(x=>x.id===S.team);return 100-p*4+(carScore(S.team)-80)*.8+(S.morale-70)*.2}
+function deal(id){const d=D(id),tm=teamOf(id),o=ovr(d);const fee=tm?Math.max(1,S.sal[id]*1.2):0;const ask=Math.max(0.75,+(S.sal[id]*(tm?1.15:1)).toFixed(2));let ch=Math.round(Math.max(5,Math.min(95,60+(attract()-o)*3-(tm&&standings().findIndex(x=>x.id===tm)<standings().findIndex(x=>x.id===S.team)?25:0))));return {fee,ask,ch,tm}}
+function vCN(){
+  const f=S.filt||"all";
+  const list=DR.filter(d=>!myLine().includes(d.id)).filter(d=>f==="all"||(f==="free"?!teamOf(d.id):!!teamOf(d.id))).sort((a,b)=>ovr(b)-ovr(a));
+  return `<h1>Thị trường chuyển nhượng</h1><p class="sub">Phí giải phóng và lương trả từ quỹ tiền mặt, nằm ngoài cost cap. Sức hút của đội: <b>${attract().toFixed(0)}</b>/100.</p>
+  <div class="row" style="margin-bottom:12px"><label for="flt" class="mut sm">Lọc</label><select id="flt" data-a="filt"><option value="all" ${f==="all"?"selected":""}>Tất cả</option><option value="free" ${f==="free"?"selected":""}>Tự do</option><option value="con" ${f==="con"?"selected":""}>Đang có hợp đồng</option></select>
+  <label class="row sm" style="margin-left:auto"><input type="checkbox" id="salcap" data-a="salcap" ${S.salCap?"checked":""} style="min-height:20px;width:20px"> Bật trần lương 30 tr$/đội (đề xuất 2021, chưa áp dụng)</label></div>
+  <div class="p"><div class="scroll"><table><thead><tr><th>Tay đua</th><th>Hiện tại</th><th class="n">Tổng</th><th class="n">Tuổi</th><th class="n">Phí giải phóng</th><th class="n">Lương đòi</th><th class="n">Khả năng</th><th></th></tr></thead><tbody>
+  ${list.map(d=>{const x=deal(d.id);return `<tr><td>${esc(d.n)}<br><span class="sm mut">${esc(d.pers)}</span></td><td>${x.tm?esc(T(x.tm).n):'<span class="tag g">Tự do</span>'}</td><td class="n"><b>${ovr(d)}</b></td><td class="n">${2027-d.b}</td><td class="n">${x.fee?m(x.fee):"0"}</td><td class="n">${m(x.ask)}</td><td class="n ${x.ch>=60?"g":x.ch>=35?"y":"r"}">${x.ch}%</td><td><button data-a="offer" data-k="${d.id}">Đề nghị</button></td></tr>`}).join("")}
+  </tbody></table></div><p class="note">Phí giải phóng và khả năng đồng ý là công thức của game, không phải số liệu thật.</p></div>`;
+}
+function vNS(){
+  const pr=projected(),st=capStatus(pr),cats={};S.ledger.filter(l=>l.cap).forEach(l=>cats[l.cat]=(cats[l.cat]||0)-l.amt);
+  const sal=myLine().reduce((s,id)=>s+S.sal[id],0);
+  return `<h1>Cost cap: dự phóng ${m(pr)}, ${st[0].toLowerCase()}</h1><p class="sub">Trần 2026 trở đi: 215 tr$ cho đội, cộng tối đa 2 tr$ chuyển từ năm trước. Vượt dưới 5% là vi phạm nhỏ.</p>
+  <div class="grid"><div class="p c7"><h2>Đồng hồ cost cap</h2>
+  <div class="big">${m(S.spent)} <span class="mut" style="font-size:20px">đã chi</span></div>
+  <div class="bar" style="height:22px;margin:12px 0 6px;border-radius:4px"><i style="width:${Math.min(100,S.spent/(CAP*1.08)*100)}%;background:var(--grn)"></i><i style="position:absolute;top:0;left:${Math.min(100,S.spent/(CAP*1.08)*100)}%;width:${Math.max(0,Math.min(100,pr/(CAP*1.08)*100)-Math.min(100,S.spent/(CAP*1.08)*100))}%;background:#2fd36b55"></i><i style="position:absolute;top:0;left:${CAP/(CAP*1.08)*100}%;width:2px;background:var(--yel)"></i><i style="position:absolute;top:0;left:${CAP*1.05/(CAP*1.08)*100}%;width:2px;background:var(--red)"></i></div>
+  <div class="row sm mut" style="justify-content:space-between"><span>0</span><span class="y">trần 215</span><span class="r">+5%: 225,8</span></div>
+  <h3 style="margin-top:14px">Theo hạng mục</h3>${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="sb" style="grid-template-columns:9em minmax(0,1fr) 5.5em"><span>${esc(k)}</span><div class="bar"><i style="width:${v/CAP*100}%"></i></div><b style="font-size:15px">${m(v)}</b></div>`).join("")}
+  <p class="note">Vận hành: ${m(opsPerRace())}/chặng × ${RACES-S.round} chặng còn lại = ${m(opsPerRace()*(RACES-S.round))}. Phần trống để làm R&D: <b class="${CAP-pr>0?"g":"r"}">${m(CAP-pr)}</b>.</p></div>
+  <div class="p c5"><h2>Ngoài cost cap</h2><table><tbody><tr><td>Lương 2 tay đua</td><td class="n">${m(sal)}/năm</td></tr><tr><td>Lương 3 nhân sự cao nhất</td><td class="n">miễn trừ</td></tr><tr><td>Đi lại, marketing, pháp lý, HR</td><td class="n">1,4 tr$/chặng</td></tr><tr><td>Y tế, an toàn, ăn uống (mới 2026)</td><td class="n">miễn trừ</td></tr></tbody></table>
+  <h3 style="margin-top:14px">Báo cáo tài chính 2025 (triệu £)</h3><div class="scroll"><table><thead><tr><th>Đội</th><th class="n">Doanh thu</th><th class="n">Lãi/lỗ</th></tr></thead><tbody>${TEAMS.filter(t=>t.fin).sort((a,b)=>b.fin[0]-a.fin[0]).map(t=>`<tr class="${t.id===S.team?"me":""}"><td>${esc(t.n)}</td><td class="n">${t.fin[0].toFixed(1)}</td><td class="n ${t.fin[1]<0?"r":"g"}">${t.fin[1].toFixed(1)}</td></tr>`).join("")}</tbody></table></div>
+  <p class="note">Nguồn: hồ sơ Companies House do RacingNews365 tổng hợp. Ferrari, Audi, Racing Bulls không có trong báo cáo này. Cadillac 2025 chưa đua.</p></div>
+  <div class="p c12"><h2>Sổ giao dịch</h2><div class="scroll"><table><thead><tr><th class="n">Chặng</th><th>Hạng mục</th><th>Nội dung</th><th class="n">Số tiền</th><th>Cost cap</th></tr></thead><tbody>${S.ledger.slice(0,14).map(l=>`<tr><td class="n">${l.r}</td><td>${esc(l.cat)}</td><td>${esc(l.txt)}</td><td class="n ${l.amt<0?"r":"g"}">${m(l.amt)}</td><td>${l.cap?'<span class="tag y">trong cap</span>':'<span class="tag">ngoài</span>'}</td></tr>`).join("")}</tbody></table></div></div></div>`;
+}
+function nodeState(n){if(S.rnd.done.includes(n.id))return"done";if(S.rnd.act.some(a=>a.id===n.id))return"act";if(n.q.every(q=>S.rnd.done.includes(q)))return"ok";return"lock"}
+const ncost=n=>Math.max(1,n.c-(n.a==="Aero"?(S.fac.cfd-1)*.5:0));
+function vRD(){
+  return `<h1>R&D: ${S.rnd.act.length}/3 dự án đang chạy</h1><p class="sub">ATR ${atr()}% theo vị trí đội (${S.round>=12?"hạng hiện tại":"hạng mùa 2026"}). Mỗi chặng nhận ${Math.round(12*atr()/100*(1+(S.fac.wt-1)*.1))} giờ hầm gió; hiện có <b class="g">${S.hrs} giờ</b>.</p>
+  <div class="tree">${["Aero","Chassis","Power unit"].map(a=>`<div><h2>${a}</h2>${RND.filter(n=>n.a===a).map(n=>{const st=nodeState(n),act=S.rnd.act.find(x=>x.id===n.id);return `<div class="node ${st==="done"?"done":st==="act"?"act":st==="lock"?"lock":""}"><h3>${esc(n.n)}</h3>
+  <div class="row sm mut" style="margin:4px 0">${m(ncost(n))} · ${n.r} chặng${n.h?" · "+n.h+" giờ hầm gió":""}</div>
+  <div class="row sm">${Object.entries(n.e).map(([k,v])=>`<span class="tag g">${CARK[k]} +${v}</span>`).join("")}</div>
+  <div style="margin-top:8px">${st==="done"?'<span class="tag g">Đã lắp lên xe</span>':st==="act"?`<span class="tag pu">Còn ${act.left} chặng</span>`:st==="lock"?`<span class="sm mut">Cần: ${n.q.map(q=>esc(RND.find(x=>x.id===q).n)).join(", ")}</span>`:`<button data-a="rnd" data-k="${n.id}" ${S.rnd.act.length>=3||S.hrs<n.h?"disabled":""}>Bắt đầu</button>${S.hrs<n.h?' <span class="sm y">thiếu giờ hầm gió</span>':""}`}</div></div>`}).join("")}</div>`).join("")}</div>
+  <p class="note">Đội khách hàng (dùng PU của hãng khác) chỉ phát triển phần tích hợp, phần mềm và làm mát; động cơ đốt trong do nhà cung cấp phát triển và bị đồng nhất (homologation).</p>`;
+}
+const RULES=[
+["Tài chính","Cost cap đội đua","215 tr$/năm từ 2026 (2023 đến 2025: 135 tr$ cộng lạm phát).","f1"],
+["Tài chính","Cost cap power unit","190 tr$/năm cho nhà sản xuất PU từ 2026.","f1"],
+["Tài chính","Chuyển trần","Được chuyển tối đa 2 tr$ chưa dùng sang năm sau.","f1"],
+["Tài chính","Khoản miễn trừ","Lương tay đua, 3 nhân sự lương cao nhất, marketing, pháp lý, HR, đi lại, chương trình xe cổ, y tế an toàn và ăn uống (mới 2026).","f1"],
+["Tài chính","Khấu hao","Bỏ trần capex 36 tr$ riêng; khấu hao hằng năm tính vào cost cap.","f1"],
+["Tài chính","Vi phạm","Vượt dưới 5% là vi phạm nhỏ: phạt tiền, có thể cắt thời gian phát triển. Từ 5% trở lên là vi phạm nghiêm trọng, có thể trừ điểm.","race"],
+["Tài chính","Trần lương tay đua","Không có trần chính thức. Đề xuất 30 tr$/đội từng được bàn năm 2021 nhưng chưa áp dụng; game có nút bật thử.","ng"],
+["Kỹ thuật","Khối lượng tối thiểu","768 kg (nhẹ hơn khoảng 30 kg so với 2025).",""],
+["Kỹ thuật","Kích thước","Chiều dài cơ sở tối đa 3.400 mm, chiều rộng 1.900 mm.",""],
+["Kỹ thuật","Power unit","V6 1.6L turbo, công suất điện khoảng 50%. MGU-K 350 kW, bỏ MGU-H.",""],
+["Kỹ thuật","Nhiên liệu","100% nhiên liệu bền vững.",""],
+["Kỹ thuật","Khí động học chủ động","Cánh trước và sau chuyển giữa chế độ vào cua (Corner Mode) và chạy thẳng (Straight Mode).",""],
+["Phát triển","ATR (giới hạn thử khí động)","Thời gian hầm gió và CFD theo hạng đội: hạng 1 được 70%, mỗi bậc thêm 5%, hạng 10 được 115%. Hạng 11 game tạm tính 115%.",""],
+["Phát triển","ADUO","Nhà sản xuất PU tụt hậu được thêm cơ hội phát triển và nâng cấp.","f1"],
+["Lốp","Hợp chất 2026","Pirelli mang 5 hợp chất khô C1 (cứng nhất) đến C5 (mềm nhất); mỗi chặng chọn 3 loại làm Hard, Medium, Soft. C6 của 2025 bị bỏ.","pz"],
+["Lốp","Bắt buộc 2 loại lốp","Đua khô phải dùng ít nhất 2 loại lốp khô khác nhau; trong game vi phạm sẽ bị loại khỏi kết quả. Đua mưa được miễn.",""],
+["Lốp","Lốp mưa","Intermediate cho đường ẩm, Wet cho mưa lớn.",""],
+["Thể thao","Tính điểm","Top 10: 25, 18, 15, 12, 10, 8, 6, 4, 2, 1.",""],
+["Thể thao","Số đội","11 đội, 22 tay đua từ 2026 (Cadillac gia nhập).","gp"]];
+const SRC={f1:["Formula1.com: giải thích cost cap","https://www.formula1.com/en/latest/article/explained-what-is-the-f1-cost-cap-and-why-has-it-gone-up.2tYtDIe5SbE5utjThctBT3"],race:["The Race: Williams và Alpine vi phạm cost cap 2025","https://www.the-race.com/business/williams-and-alpine-breached-f1s-cost-cap-in-2025/"],ng:["Nextgen-Auto: đề xuất trần lương 30 tr$","https://motorsport.nextgen-auto.com/en/formula-1/f1-closing-on-30m-per-team-driver-salary-cap,158493.html"],pz:["Pirelli: hợp chất 3 chặng đầu 2026","https://press.pirelli.com/complete-f1-tyre-range-for-the-first-three-grands-prix-of-2026/"],gp:["Grande Prêmio: grid 2027 đầy đủ","https://grandepremio.com/en/f1/f1-2027-grid-complete-all-22-drivers-and-11-teams-confirmed-after-haas-bearman-deal/"]};
+function vLuat(){
+  const q=(S.q||"").toLowerCase(),pr=projected(),cs=capStatus(pr),sal=myLine().reduce((s,id)=>s+S.sal[id],0);
+  const chk=[["Cost cap dự phóng",cs[0]+" ("+m(pr)+")",cs[1]],["Số tay đua đăng ký",myLine().length+"/2",myLine().length===2?"g":"r"],["Trần lương (nếu bật)",S.salCap?m(sal)+" / 30 tr$":"đang tắt",S.salCap&&sal>30?"y":"g"],["Giờ hầm gió","ATR "+atr()+"%","g"]];
+  return `<h1>Luật FIA trong game</h1><p class="sub">Tóm tắt các điều luật ảnh hưởng trực tiếp đến quản lý đội. Đây là bản tóm tắt, không thay thế văn bản FIA.</p>
+  <div class="grid"><div class="p c4"><h2>Kiểm tra tuân thủ</h2>${chk.map(c=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><span>${c[0]}</span><span class="tag ${c[2]}">${esc(c[1])}</span></div>`).join("")}
+  <h3 style="margin-top:14px">Nguồn</h3>${Object.values(SRC).map(s=>`<p class="sm" style="margin:4px 0"><a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a></p>`).join("")}<p class="sm" style="margin:4px 0"><a href="https://www.fia.com/regulation/category/110" target="_blank" rel="noopener">FIA: văn bản luật F1 gốc</a></p></div>
+  <div class="p c8"><div class="row" style="margin-bottom:10px"><label for="q" class="mut sm">Tìm</label><input id="q" data-a="q" value="${esc(S.q||"")}" placeholder="vd: cost cap, 768, ATR" style="flex:1"></div>
+  <div class="scroll"><table><thead><tr><th>Nhóm</th><th>Điều luật</th><th>Nội dung</th></tr></thead><tbody id="rules">${ruleRows(q)}</tbody></table></div></div></div>`;
+}
+function ruleRows(q){const r=RULES.filter(x=>!q||x.join(" ").toLowerCase().includes(q));return r.length?r.map(x=>`<tr><td><span class="tag">${x[0]}</span></td><td><b>${esc(x[1])}</b></td><td class="sm">${esc(x[2])}</td></tr>`).join(""):`<tr><td colspan="3" class="mut">Không có điều luật khớp "${esc(q)}".</td></tr>`}
+function vLich(){
+  return `<h1>Lịch và kết quả 2027</h1><p class="sub">Lịch 24 chặng theo danh sách cậu đưa. Ngày chỉ ghi ở các chặng đã có trong danh sách.</p><div class="p"><div class="scroll"><table><thead><tr><th class="n">R</th><th>Grand Prix</th><th>Đường đua</th><th>Ngày</th><th>Thắng</th><th>Tay đua của đội</th></tr></thead><tbody>
+  ${GP.map((g,i)=>{const r=S.res[i];return `<tr class="${i===S.round?"me":""}"><td class="n">${i+1}</td><td>${g}${r&&r.wet?' <span class="tag">mưa</span>':""}</td><td class="mut sm">${esc(window.TRACKS[i].name)}</td><td class="sm">${window.TRACKS[i].date||""}</td><td>${r?esc(D(r.rows[0].id).n):i===S.round?'<span class="g">Chặng tiếp theo</span>':""}</td><td>${r?r.rows.filter(x=>x.tid===S.team).map(x=>esc(D(x.id).n.split(" ").pop())+" "+(x.pos?"P"+x.pos:"DNF")).join(", "):""}</td></tr>`}).join("")}</tbody></table></div></div>`;
+}
+
+function render(){
+  renderTop();renderNav();
+  const v=view();
+  if(v==="dua"){$("main").innerHTML=window.RACE.view();window.RACE.mount();save();return}
+  $("main").innerHTML={"tong-quan":vTong,"quan-ly":vQL,"xe":vXe,"tay-dua":vTD,"chuyen-nhuong":vCN,"ngan-sach":vNS,"rnd":vRD,"luat-fia":vLuat,"lich":vLich}[v]();
+  if(v==="xe")drawRadar();
+  save();
+}
+function save(){try{localStorage.setItem("pitwall27v3",JSON.stringify(S))}catch(e){}}
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",3200)}
+function dlg(h){$("dlgb").innerHTML=h;$("dlg").classList.add("on");const b=$("dlgb").querySelector("button");if(b)b.focus()}
+function closeDlg(){$("dlg").classList.remove("on")}
+function spend(amt,cat,txt,then){
+  const after=projected()+amt,st=capStatus(after);
+  if(amt>S.cash){toast("Không đủ tiền mặt.");return}
+  const go=()=>{S.spent+=amt;S.cash-=amt;log(cat,txt,-amt,true);then();closeDlg();render()};
+  if(st[1]!=="g"&&after>CAP){S.pend=go;dlg(`<h2>Cảnh báo cost cap</h2><p>Khoản chi ${m(amt)} cho "${esc(txt)}" đẩy dự phóng cuối mùa lên <b class="${st[1]}">${m(after)}</b>.</p><div class="alert ${st[1]}">${esc(st[0])}. ${st[1]==="r"?"FIA có thể trừ điểm vô địch.":"FIA sẽ phạt tiền và có thể cắt thời gian phát triển."}</div><div class="row" style="margin-top:12px"><button class="warn" data-a="force">Vẫn chi</button><button data-a="close">Huỷ</button></div>`);return}
+  go();
+}
+document.addEventListener("click",e=>{
+  const lb=e.target.closest("[data-lang]");if(lb){window.setLang(lb.dataset.lang);return}
+  const b=e.target.closest("[data-a]");if(!b||b.tagName==="SELECT"||b.tagName==="INPUT")return;
+  const a=b.dataset.a,k=b.dataset.k;
+  if(a==="race"){simRace(false);render()}
+  else if(a==="close"){closeDlg();render()}
+  else if(a==="force"){S.pend&&S.pend()}
+  else if(a==="restart"){closeDlg();dlg(`<h2>Chọn đội</h2><p class="mut">Bắt đầu lại mùa 2027 với đội khác.</p><div class="row">${TEAMS.map(t=>`<button data-a="pick" data-k="${t.id}"><span class="sw" style="height:12px;width:6px;background:${t.col}"></span> ${esc(t.n)}</button>`).join("")}</div>`)}
+  else if(a==="pick"){newGame(k);closeDlg();location.hash="tong-quan";render()}
+  else if(a==="dept"){const l=S.dept[k];spend(2+l*1.5,"Nhân sự","Nâng cấp phòng "+DEPT.find(d=>d[0]===k)[1],()=>S.dept[k]++)}
+  else if(a==="fac"){const l=S.fac[k];spend(5*l,"Cơ sở vật chất","Nâng cấp "+FAC.find(f=>f[0]===k)[1],()=>S.fac[k]++)}
+  else if(a==="rnd"){const n=RND.find(x=>x.id===k);spend(ncost(n),"R&D "+n.a,n.n,()=>{S.hrs-=n.h;S.rnd.act.push({id:k,left:n.r})})}
+  else if(a==="offer"){const d=D(k),x=deal(k);dlg(`<h2>Đề nghị hợp đồng: ${esc(d.n)}</h2><p>Tổng ${ovr(d)} · ${2027-d.b} tuổi · ${esc(d.pers)}</p><table><tbody><tr><td>Phí giải phóng${x.tm?" cho "+esc(T(x.tm).n):""}</td><td class="n">${m(x.fee)}</td></tr><tr><td>Lương đòi</td><td class="n">${m(x.ask)}/năm</td></tr><tr><td>Khả năng đồng ý</td><td class="n">${x.ch}%</td></tr></tbody></table><p class="sm mut">Chọn tay đua sẽ rời đội (thành tay đua tự do):</p><div class="row">${myLine().map(id=>`<button data-a="sign" data-k="${k}" data-r="${id}">Thay ${esc(D(id).n)}</button>`).join("")}<button data-a="close">Huỷ</button></div>`)}
+  else if(a==="sign"){const r=b.dataset.r,x=deal(k);
+    if(S.salCap){const s=myLine().filter(i=>i!==r).reduce((t,i)=>t+S.sal[i],0)+x.ask;if(s>30){dlg(`<h2>Vượt trần lương</h2><div class="alert y">Tổng lương sẽ là ${m(s)}, vượt trần thử nghiệm 30 tr$. Tắt trần lương ở màn Chuyển nhượng nếu muốn ký.</div><button data-a="close">Đóng</button>`);return}}
+    if(x.fee>S.cash){toast("Không đủ tiền trả phí giải phóng.");return}
+    if(rnd()*100>x.ch){closeDlg();S.news.unshift(D(k).n+" từ chối đề nghị.");toast(D(k).n+" từ chối đề nghị.");render();return}
+    S.cash-=x.fee;log("Chuyển nhượng","Phí giải phóng "+D(k).n,-x.fee,false);
+    if(x.tm){S.line[x.tm]=S.line[x.tm].map(i=>i===k?r:i)}else{S.free=S.free.filter(i=>i!==k);S.free.push(r)}
+    if(x.tm)S.news.unshift(esc(T(x.tm).n)+" nhận "+D(r).n+" thay thế.");
+    S.line[S.team]=S.line[S.team].map(i=>i===r?k:i);S.sal[k]=x.ask;
+    S.news.unshift("Đã ký "+D(k).n+", "+D(r).n+" rời đội.");closeDlg();toast("Đã ký "+D(k).n);render()}
+});
+document.addEventListener("change",e=>{const a=e.target.dataset.a;if(a==="filt"){S.filt=e.target.value;render()}if(a==="salcap"){S.salCap=e.target.checked;render()}});
+document.addEventListener("input",e=>{if(e.target.dataset.a==="q"){S.q=e.target.value;$("rules").innerHTML=ruleRows(S.q.toLowerCase())}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dlg").classList.contains("on")){closeDlg();render()}});
+window.addEventListener("hashchange",render);
+window.G={S:()=>S,D,T,TEAMS,ovr,carScore,myLine,teamOf,esc,m,toast,render,applyResult,rnd,gauss,spend};
+function start(data){
+  if(data&&data.team)S=data;
+  else{try{const raw=localStorage.getItem("pitwall27v3");if(raw)S=JSON.parse(raw)}catch(e){}}
+  if(!S||!S.team||!S.comp){newGame("rbr")}
+  else{seed=(S.round+3)*977}
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
