@@ -6,6 +6,7 @@
 <title>Pit Wall F1 Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/colors/tokens.css">
 <style>
 /* VOICE work: dense pit-wall timing screens, calm but data-heavy
    IDEA the engineers' pit-wall monitor bank: timing tower, telemetry, budget ledger
@@ -13,11 +14,11 @@
    COLOUR carbon black ground in both themes, timing green for good, purple for best, yellow and red flags for warnings
    TYPE Barlow Condensed for figures and titles + Barlow for text
    LAYOUT top status strip, left monitor rail of screens, panels in a grid; phone: rail becomes a scrolling tab row */
-:root{color-scheme:dark;--bg:#0a0c0f;--pan:#12161b;--pan2:#181d24;--line:#252d36;--ink:#e8edf2;--mut:#93a0ad;--grn:#2fd36b;--pur:#b77bff;--yel:#ffd23f;--red:#ff5148;--blu:#4aa8ff}
+:root{--font-ui:"Formula1",Barlow,system-ui,sans-serif;color-scheme:dark;--bg:#0a0c0f;--pan:#12161b;--pan2:#181d24;--line:#252d36;--ink:#e8edf2;--mut:#93a0ad;--grn:#2fd36b;--pur:#b77bff;--yel:#ffd23f;--red:#ff5148;--blu:#4aa8ff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-ui);overflow-x:clip}
+h1,h2,h3,.num{font-family:var(--font-ui);font-weight:700}
 h1{font-size:34px;line-height:1.05;margin:0 0 4px;letter-spacing:-.01em}
 h2{font-size:22px;margin:0 0 10px;line-height:1.1}
 h3{font-size:18px;margin:0 0 6px}
@@ -30,18 +31,18 @@ button.warn{background:transparent;border-color:var(--yel);color:var(--yel)}
 button:disabled{opacity:.45;cursor:not-allowed}
 select,input{font:inherit;font-size:16px;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:6px;min-height:40px;padding:4px 10px}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px max(2vw,16px);background:#06080a;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.brand{font-family:"Barlow Condensed";font-weight:700;font-size:22px;display:flex;align-items:center;gap:10px}
+.brand{font-family:var(--font-ui);font-weight:700;font-size:22px;display:flex;align-items:center;gap:10px}
 .sw{width:12px;height:28px;border-radius:2px;display:inline-block}
 .kv{display:flex;flex-direction:column;line-height:1.1}
-.kv b{font-family:"Barlow Condensed";font-size:21px;white-space:nowrap}
+.kv b{font-family:var(--font-ui);font-weight:700;font-size:19px;white-space:nowrap}
 .kv span{font-size:12.5px;color:var(--mut)}
-.capm{flex:1 1 220px;max-width:340px}
+.capm{flex:1 1 220px;max-width:340px;font-size:12px}
 .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;position:relative}
 .bar i{display:block;height:100%;background:var(--grn)}
 .top .go{margin-left:auto}
 .app{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:calc(100% - 60px)}
 nav{background:#0d1014;border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
-nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;color:var(--mut);text-decoration:none;font-weight:500;min-height:44px}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 10px;font-size:13px;white-space:nowrap;border-radius:6px;color:var(--mut);text-decoration:none;font-weight:500;min-height:44px}
 nav a.on{background:var(--pan2);color:var(--ink);box-shadow:inset 3px 0 0 var(--grn)}
 nav a:hover{color:var(--ink)}
 nav svg{width:18px;height:18px;flex:none}
@@ -50,7 +51,7 @@ main{padding:20px max(2vw,16px) 40px}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
 .p{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
-.big{font-family:"Barlow Condensed";font-size:clamp(30px,3.4vw,44px);font-weight:700;line-height:1}
+.big{font-family:var(--font-ui);font-size:clamp(26px,3vw,40px);font-weight:700;line-height:1}
 .mut{color:var(--mut)}.g{color:var(--grn)}.pu{color:var(--pur)}.y{color:var(--yel)}.r{color:var(--red)}
 .sm{font-size:13px}
 .scroll{overflow-x:auto}
@@ -64,10 +65,10 @@ tr.me td{background:#14251b}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sb{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.4em;gap:8px;align-items:center;font-size:13.5px;margin:4px 0}
 .sb .bar{height:7px}
-.sb b{font-family:"Barlow Condensed";font-size:17px;text-align:right}
+.sb b{font-family:var(--font-ui);font-weight:700;font-size:15px;text-align:right}
 .fig{position:relative;min-height:380px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
-svg text{font-family:Barlow;font-size:13px;fill:var(--mut)}
+svg text{font-family:var(--font-ui);font-size:13px;fill:var(--mut)}
 .alert{border-left:3px solid var(--yel);background:#1a1810;padding:8px 12px;border-radius:4px;margin:6px 0;font-size:14px}
 .alert.r{border-color:var(--red);background:#1d1111}.alert.g{border-color:var(--grn);background:#0f1a13}
 .tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
@@ -77,7 +78,7 @@ svg text{font-family:Barlow;font-size:13px;fill:var(--mut)}
 .node.lock{opacity:.55}
 .node h3{font-size:16.5px;margin:0}
 .dcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-.ovr{font-family:"Barlow Condensed";font-size:46px;font-weight:700;line-height:1;color:var(--pur)}
+.ovr{font-family:var(--font-ui);font-size:42px;font-weight:700;line-height:1;color:var(--pur)}
 .dlg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
 .dlg.on{display:flex}
 .dlg .p{max-width:520px;width:100%;max-height:90%;overflow:auto}
@@ -87,9 +88,9 @@ details summary{cursor:pointer;color:var(--blu);min-height:32px}
 .btnl{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:6px;background:var(--grn);color:#04150a;font-weight:600;text-decoration:none}
 .mapw{position:relative;width:100%;margin:auto}
 .trk{width:100%;height:auto;max-height:680px;display:block;margin:auto}
-.trk text{font-family:Barlow;paint-order:stroke;stroke:#12161b;stroke-width:6px}
+.trk text{font-family:var(--font-ui);paint-order:stroke;stroke:#12161b;stroke-width:6px}
 .trk .cl{font-size:19px;fill:#c9d2da}.trk .zl{font-size:24px;fill:var(--grn);font-weight:600}.trk .sl{font-size:24px;fill:#e8edf2;font-weight:600}.trk .cc{font-size:24px;fill:#fff;font-weight:700}
-.ty{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:3px solid var(--c);font:700 11px Barlow;color:var(--ink)}
+.ty{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:3px solid var(--c);font:700 10px var(--font-ui);color:var(--ink)}
 .stint{display:flex;gap:3px;margin-top:8px;height:26px}.st{background:color-mix(in srgb,var(--c) 30%,#12161b);border-top:3px solid var(--c);border-radius:3px;font-size:12.5px;padding:2px 6px;overflow:hidden;white-space:nowrap}
 .live{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:14px}
 .live2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:14px;margin-top:14px}
@@ -98,7 +99,7 @@ details summary{cursor:pointer;color:var(--blu);min-height:32px}
 .tele{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px}
 .wheels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .wh{border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center;background:linear-gradient(to top,color-mix(in srgb,var(--c) 35%,transparent) var(--w),transparent var(--w))}
-.wh b{display:block;font:700 18px "Barlow Condensed"}.wh span{font-size:12.5px;color:var(--mut)}
+.wh b{display:block;font:700 16px var(--font-ui)}.wh span{font-size:12.5px;color:var(--mut)}
 .fig.sm2{min-height:120px;margin-top:10px}
 .ev.me{color:var(--grn)}.ev.sc{color:var(--yel)}.ev.bad{color:var(--red)}
 @media(max-width:1000px){.live,.live2{grid-template-columns:minmax(0,1fr)}.tele{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -262,7 +263,7 @@ function renderTop(){
   $("top").innerHTML=`<div class="brand"><span class="sw" style="background:${t.col}"></span>${esc(t.n)} <span class="mut sm" style="font-family:Barlow;font-weight:500">mùa 2027</span></div>
   <div class="kv"><b>${S.round<RACES?"R"+(S.round+1)+" · "+esc(GP[S.round]):"Hết mùa"}</b><span>chặng ${Math.min(S.round+1,RACES)}/${RACES}</span></div>
   <div class="kv"><b class="${S.cash<20?"r":""}">${m(S.cash)}</b><span>quỹ tiền mặt</span></div>
-  <div class="kv capm"><span>Cost cap: ${m(S.spent)} / ${m(CAP)} · dự phóng <b class="${st[1]}" style="font-size:14px;font-family:Barlow">${m(pr)}</b></span><div class="bar" style="margin-top:5px"><i style="width:${pct}%;background:var(--${st[1]==="g"?"grn":st[1]==="y"?"yel":"red"})"></i><i style="position:absolute;top:0;left:${ppct}%;width:2px;background:var(--ink)"></i></div></div>
+  <div class="kv capm"><span>Cost cap: ${m(S.spent)} / ${m(CAP)} · dự phóng <b class="${st[1]}" style="font-size:14px;font-family:var(--font-ui)">${m(pr)}</b></span><div class="bar" style="margin-top:5px"><i style="width:${pct}%;background:var(--${st[1]==="g"?"grn":st[1]==="y"?"yel":"red"})"></i><i style="position:absolute;top:0;left:${ppct}%;width:2px;background:var(--ink)"></i></div></div>
   <div class="row go" role="group" aria-label="Language"><button data-lang="en" style="${window.LANG==="en"?"border-color:var(--grn);color:var(--grn)":""}">EN</button><button data-lang="vi" style="${window.LANG!=="en"?"border-color:var(--grn);color:var(--grn)":""}">VI</button></div><button data-a="restart">Đổi đội</button><a class="btnl" href="#dua" ${S.round>=RACES?'aria-disabled="true"':""}>Vào chặng đua ▸</a>`;
 }
 function renderNav(){const v=view();$("nav").innerHTML=VIEWS.map(x=>`<a href="#${x[0]}" class="${x[0]===v?"on":""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${ICON[x[2]]}"/></svg>${x[1]}</a>`).join("")}
@@ -318,7 +319,7 @@ function vXe(){
 }
 function drawRadar(){
   const s=$("radar");if(!s)return;
-  const draw=()=>{const W=s.clientWidth,H=s.clientHeight,cx=W/2,cy=H/2,R=Math.min(W,H)/2-46,n=6,lo=60;
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight,cx=W/2,cy=H/2,R=Math.min(W/2-120,H/2-46),n=6,lo=60;
     const pt=(v,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,r=R*Math.max(0,(v-lo))/(100-lo);return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
     const poly=arr=>arr.map((v,i)=>pt(v,i).join(",")).join(" ");
     const avg=CARK.map((_,i)=>TEAMS.reduce((x,t)=>x+S.car[t.id][i],0)/11),best=CARK.map((_,i)=>Math.max(...TEAMS.map(t=>S.car[t.id][i])));
