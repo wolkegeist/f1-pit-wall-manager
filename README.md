@@ -19,6 +19,8 @@ python3 -m http.server 8000
 | `race.js` | Race engine and live race UI (setup, strategy, live map, telemetry, safety car, rain) |
 | `tracks.js` | Generated circuit outlines and track data for the 24-round 2027 calendar |
 | `i18n.js` | English/Vietnamese UI toggle |
+
+Team names follow the FIA 2026 entry list. Driver photos and team logos are not bundled: upload your own on the Team management screen (stored only in your browser's localStorage, resized to 160 px).
 | `build_tracks.py` | Generates `tracks.js` from the f1-circuits GeoJSON |
 
 Regenerate tracks:
