@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pit Wall Racer</title>
+<meta name="claude:search" content="A 3D open-wheel racing game that runs in the browser, with Free Practice and Race modes on four real circuit layouts and the 2027 grid as AI rivals. Players tune a full car setup, drive with keyboard or gamepad, chase lap times with a ghost car and race from a lights-out grid start. Dark pit-wall style HUD with speed, gears, tyres, timing tower and minimap.">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+<style>
+:root { --bg:#0b0d12; --panel:rgba(14,17,24,.92); --line:#262c38; --txt:#e8ecf2; --mut:#8b95a5; --acc:#e10600; --good:#2fd46a; --bad:#ff4d4d; --pb:#b05cff; }
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font:14px/1.4 "Titillium Web","Segoe UI",system-ui,sans-serif; overflow:hidden; }
+canvas#view { position:fixed; inset:0; width:100%; height:100%; display:block; }
+.screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 110%, #3a0a0a 0%, #0b0d12 60%); overflow:auto; }
+.screen[hidden], [hidden] { display:none !important; }
+.panel { width:min(1100px,94vw); max-height:92vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px 26px; }
+h1 { font-size:58px; font-style:italic; font-weight:900; letter-spacing:-1px; margin:0; line-height:1; }
+h1 em { color:var(--acc); font-style:italic; }
+h2 { margin:0 0 14px; font-size:24px; font-style:italic; text-transform:uppercase; }
+h4 { margin:16px 0 6px; color:var(--mut); text-transform:uppercase; font-size:12px; letter-spacing:1px; }
+.mut { color:var(--mut); } .bad { color:var(--bad); } .good { color:var(--good); }
+button, select, input { font:inherit; color:inherit; }
+button { background:#1b2130; border:1px solid #2f3747; border-radius:8px; padding:10px 16px; cursor:pointer; }
+button:hover, button:focus { border-color:var(--acc); outline:none; background:#24171a; }
+button.primary { background:var(--acc); border-color:var(--acc); font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+button.primary:focus { box-shadow:0 0 0 3px #fff; }
+select, input[type=number] { background:#141925; border:1px solid #2f3747; border-radius:6px; padding:6px 8px; }
+select:focus, input:focus { outline:2px solid var(--acc); }
+input[type=range] { accent-color:var(--acc); width:100%; }
+input[type=range]:focus { outline:2px solid var(--acc); }
+.menu { display:flex; flex-direction:column; gap:10px; width:340px; margin-top:28px; }
+.menu button { text-align:left; font-size:18px; font-weight:700; font-style:italic; text-transform:uppercase; padding:14px 18px; }
+.menu button small { display:block; font-weight:400; font-style:normal; text-transform:none; font-size:12px; color:var(--mut); }
+.title { text-align:left; }
+.badge { margin-top:16px; color:var(--mut); font-size:12px; }
+.row { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
+.field { display:flex; flex-direction:column; gap:4px; min-width:170px; }
+.field span { font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.5px; }
+.cards { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.card { display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:10px; }
+.card canvas { background:#0c1018; border-radius:6px; width:100%; height:auto; margin-bottom:6px; }
+.card.on { border-color:var(--acc); background:#2a1418; }
+.card span { font-size:12px; }
+.actions { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; }
+.garage { display:grid; grid-template-columns: 1fr 300px; gap:22px; }
+.srow { display:grid; grid-template-columns: 240px 1fr 60px; gap:12px; align-items:center; padding:4px 0; border-bottom:1px solid #1c2230; }
+.sn small { display:block; color:var(--mut); font-size:11px; }
+output { text-align:right; font-variant-numeric:tabular-nums; }
+.stats { display:grid; gap:8px; }
+.stats div { background:#121722; border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+.stats b { display:block; font-size:18px; } .stats span { font-size:11px; color:var(--mut); }
+.tyres { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; }
+.tyre { display:flex; align-items:center; gap:6px; padding:6px 10px; font-size:12px; }
+.tyre.on { border-color:var(--acc); background:#2a1418; }
+.tyre i, #tyre i { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; border:4px solid; font-style:normal; font-weight:800; background:#111; font-size:11px; }
+.brow { display:grid; grid-template-columns: 200px 1fr 110px; gap:10px; align-items:center; padding:5px 0; border-bottom:1px solid #1c2230; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+.kbd { display:grid; grid-template-columns: 150px 1fr; gap:4px 12px; font-size:13px; }
+.kbd b { font-family:ui-monospace,monospace; color:#ffd36b; font-weight:600; }
+.slider { display:grid; grid-template-columns: 170px 1fr 50px; gap:10px; align-items:center; margin:6px 0; }
+.check { display:flex; gap:8px; align-items:center; margin:6px 0; }
+table { border-collapse:collapse; width:100%; }
+td, th { padding:5px 8px; border-bottom:1px solid #1c2230; text-align:left; font-variant-numeric:tabular-nums; }
+tr.me td { background:#2a1418; } tr.inv td { color:var(--mut); text-decoration:line-through; }
+.tc { display:inline-block; width:4px; height:14px; margin-right:6px; vertical-align:middle; border-radius:2px; }
+.lb { margin-bottom:14px; } .lb small { color:var(--mut); font-weight:400; text-transform:none; }
+
+/* HUD */
+#hud { position:fixed; inset:0; pointer-events:none; }
+#hud .tl { position:absolute; left:18px; top:16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-width:250px; }
+#hudMode { font-size:11px; letter-spacing:1px; color:var(--mut); }
+#pos { font-size:40px; font-weight:900; font-style:italic; line-height:1; }
+#pos small { font-size:16px; color:var(--mut); }
+#lapCnt { font-weight:700; font-style:italic; }
+.times { display:grid; grid-template-columns: 50px 1fr; font-variant-numeric:tabular-nums; margin-top:6px; }
+.times span { color:var(--mut); font-size:12px; }
+#lapNow { font-size:22px; font-weight:700; } #lapNow.bad { color:var(--bad); }
+#delta { font-weight:700; } #delta.good { color:var(--good); } #delta.bad { color:var(--bad); }
+.secs { display:flex; gap:4px; margin-top:6px; }
+.sec { flex:1; text-align:center; font-size:11px; padding:2px; border-radius:4px; background:#202736; }
+.sec.purple { background:var(--pb); } .sec.green { background:#1c9c4c; } .sec.yellow { background:#b5961a; color:#000; }
+#tower { position:absolute; left:18px; top:220px; width:170px; font-size:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px; max-height:calc(100vh - 260px); overflow:hidden; }
+#tower div { display:grid; grid-template-columns:20px 4px 40px 1fr; gap:6px; align-items:center; padding:1px 4px; }
+#tower div.me { background:var(--acc); border-radius:4px; }
+#tower i { height:12px; } #tower em { text-align:right; font-style:normal; color:#c5ccd6; font-variant-numeric:tabular-nums; }
+.dash { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); display:flex; gap:12px; align-items:flex-end; }
+.dash .main { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px 16px 10px; min-width:300px; text-align:center; }
+#leds { display:flex; gap:3px; justify-content:center; margin-bottom:4px; }
+#leds i { width:12px; height:12px; border-radius:50%; background:#222; }
+#leds i.g { background:#2fd46a; } #leds i.r { background:#ff3030; } #leds i.b { background:#4a7dff; }
+.sg { display:flex; align-items:flex-end; justify-content:center; gap:20px; }
+#spd { font-size:54px; font-weight:900; font-style:italic; line-height:1; font-variant-numeric:tabular-nums; min-width:120px; text-align:right; }
+#spdU { font-size:11px; color:var(--mut); }
+#gear { font-size:54px; font-weight:900; line-height:1; color:#ffd36b; min-width:40px; }
+.ers { margin-top:6px; height:8px; background:#1d2230; border-radius:4px; overflow:hidden; position:relative; }
+#ersBar { height:100%; background:#ffd400; }
+.ers.on #ersBar { background:#ff00b0; }
+.tags { display:flex; gap:6px; justify-content:center; margin-top:6px; }
+.tag { font-size:10px; letter-spacing:1px; padding:2px 6px; border-radius:4px; background:#1d2230; color:#6e7888; }
+.tag.on { background:#2fd46a; color:#000; } .tag.off { text-decoration:line-through; opacity:.5; }
+.pedals { display:flex; gap:4px; height:90px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px; }
+.pedals div { width:10px; background:#1d2230; border-radius:3px; display:flex; align-items:flex-end; overflow:hidden; }
+#thrBar { width:100%; background:var(--good); } #brkBar { width:100%; background:var(--bad); }
+.side { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font-size:12px; min-width:150px; }
+#tyre { display:flex; gap:10px; align-items:center; }
+#tyre div { display:flex; flex-direction:column; }
+#mini { position:absolute; right:18px; bottom:18px; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+.msg { position:absolute; top:18%; left:50%; transform:translateX(-50%); font-size:26px; font-weight:900; font-style:italic; text-transform:uppercase; text-shadow:0 2px 10px #000; text-align:center; }
+.msg.bad { color:var(--bad); } .msg.pb { color:#d6a5ff; } .msg.go { color:var(--good); font-size:40px; }
+#lightsBox { position:absolute; top:70px; left:50%; transform:translateX(-50%); display:flex; gap:10px; background:#111; padding:10px 14px; border-radius:10px; border:1px solid #333; }
+#lightsBox i { width:34px; height:34px; border-radius:50%; background:#300; box-shadow:inset 0 0 6px #000; }
+#lightsBox i.on { background:#ff1a1a; box-shadow:0 0 18px #ff1a1a; }
+.help { position:absolute; right:18px; top:16px; font-size:11px; color:#aab3c0; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+.overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.55); pointer-events:auto; }
+.overlay .panel { width:min(760px,94vw); }
+.overlay .actions { justify-content:flex-start; }
+@media (max-width: 800px) { .cards { grid-template-columns:repeat(2,1fr); } .garage, .grid2 { grid-template-columns:1fr; } .srow { grid-template-columns: 1fr 1fr 50px; } h1 { font-size:40px; } }
+</style>
+</head>
+<body data-mode="menu">
+<canvas id="view"></canvas>
+
+<section id="menu" class="screen">
+  <div class="title">
+    <h1>PIT WALL <em>RACER</em></h1>
+    <div class="mut">2027 grid · 4 circuits · browser racing</div>
+    <div class="menu">
+      <button id="btnPractice" class="primary">Free Practice<small>Unlimited laps, lap timing, ghost of your best lap</small></button>
+      <button id="btnRace">Race<small>Grid start against the 2027 field</small></button>
+      <button id="btnControls">Controls<small>Keyboard, DS4 / DualSense, Xbox and other pads</small></button>
+      <button id="btnSettings">Settings<small>Assists, graphics, sound</small></button>
+      <button id="btnBoard">Leaderboard<small>Your best laps per circuit</small></button>
+    </div>
+    <div class="badge" id="padBadge"></div>
+  </div>
+</section>
+
+<section id="session" class="screen" hidden>
+  <div class="panel">
+    <h2 id="sessTitle">Session</h2>
+    <h4>Circuit</h4>
+    <div class="cards" id="trackCards"></div>
+    <h4>Driver</h4>
+    <div class="row">
+      <label class="field"><span>Team</span><select id="selTeam"></select></label>
+      <label class="field"><span>Driver</span><select id="selDriver"></select></label>
+    </div>
+    <div id="raceOpts">
+      <h4>Race options</h4>
+      <div class="row">
+        <label class="field"><span>Laps</span><select id="optLaps"><option>3</option><option>5</option><option>10</option><option>15</option><option>25</option></select></label>
+        <label class="field"><span>AI difficulty</span><select id="optDiff"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="pro">Pro</option></select></label>
+        <label class="field"><span>Grid position</span><select id="optGrid"><option value="rating">By car + driver rating</option><option value="pole">Pole position</option><option value="back">Back of the grid</option><option value="random">Random</option></select></label>
+        <label class="field"><span>Tyre wear</span><select id="optWear"><option value="1">Real (x1)</option><option value="3">x3</option><option value="5">x5</option></select></label>
+        <label class="check"><input type="checkbox" id="optDamage"> Damage</label>
+      </div>
+    </div>
+    <div id="pracOpts">
+      <h4>Practice options</h4>
+      <div class="row">
+        <label class="field"><span>AI traffic</span><select id="optTraffic"><option value="0">None</option><option value="3">3 cars</option><option value="6">6 cars</option><option value="10">10 cars</option></select></label>
+        <label class="check"><input type="checkbox" id="optGhost"> Ghost of best lap</label>
+      </div>
+    </div>
+    <div class="actions"><button data-back="menu">Back</button><button id="btnToGarage" class="primary">Garage &amp; setup</button></div>
+  </div>
+</section>
+
+<section id="garage" class="screen" hidden>
+  <div class="panel">
+    <h2 id="garTitle">Garage</h2>
+    <div class="garage">
+      <div>
+        <h4>Tyre compound</h4>
+        <div class="tyres" id="compoundSel"></div>
+        <div id="setupList"></div>
+      </div>
+      <div>
+        <h4>Presets</h4>
+        <div class="row"><button id="preLow">Low downforce</button><button id="preMid">Balanced</button><button id="preHigh">High downforce</button></div>
+        <h4>Car behaviour</h4>
+        <div class="stats" id="garStats"></div>
+      </div>
+    </div>
+    <div class="actions"><button id="garBack" data-back="session">Back</button><button id="btnDrive" class="primary">Drive</button></div>
+  </div>
+</section>
+
+<section id="controls" class="screen" hidden>
+  <div class="panel">
+    <h2>Controls</h2>
+    <div class="grid2">
+      <div>
+        <h4>Controller</h4>
+        <p id="padInfo" class="mut"></p>
+        <div id="bindList"></div>
+        <div class="row" style="margin-top:10px"><button id="cReset">Reset to default</button><button id="cTest">Test vibration</button></div>
+        <h4>Tuning</h4>
+        <label class="slider"><span>Steering deadzone</span><input id="cDead" type="range" min="0" max="0.3" step="0.01"><output></output></label>
+        <label class="slider"><span>Steering linearity</span><input id="cLin" type="range" min="1" max="2.5" step="0.05"><output></output></label>
+        <label class="slider"><span>Steering sensitivity</span><input id="cSens" type="range" min="0.5" max="1.5" step="0.05"><output></output></label>
+        <label class="slider"><span>Trigger deadzone</span><input id="cTrig" type="range" min="0" max="0.3" step="0.01"><output></output></label>
+        <label class="check"><input type="checkbox" id="cVib"> Vibration</label>
+        <label class="check"><input type="checkbox" id="cInv"> Invert steering</label>
+      </div>
+      <div>
+        <h4>Keyboard</h4>
+        <div class="kbd">
+          <b>W / ↑</b><span>Throttle</span><b>S / ↓</b><span>Brake (hold when stopped to reverse)</span>
+          <b>A D / ← →</b><span>Steer</span><b>E or X / Q or Z</b><span>Shift up / down (manual gears)</span>
+          <b>Space</b><span>Boost (ERS overtake)</span><b>C</b><span>Change camera</span><b>B</b><span>Look back</span>
+          <b>R</b><span>Reset to track</span><b>L</b><span>Show racing line</span><b>G</b><span>Show/hide ghost</span>
+          <b>M</b><span>Mute</span><b>Esc / P</b><span>Pause</span>
+        </div>
+        <h4>Gamepad (default)</h4>
+        <div class="kbd">
+          <b>Left stick</b><span>Steer</span><b>RT / R2</b><span>Throttle</span><b>LT / L2</b><span>Brake</span>
+          <b>RB / R1 · LB / L1</b><span>Shift up / down</span><b>A / ✕</b><span>Boost</span><b>Y / △</b><span>Camera</span>
+          <b>B / ○</b><span>Look back</span><b>X / □</b><span>Reset to track</span><b>Menu / Options</b><span>Pause</span>
+          <b>D-pad + A/✕</b><span>Navigate menus, B/○ to go back</span>
+        </div>
+        <p class="mut">DS4, DualSense and Xbox pads use the browser's standard layout. Third-party pads that report a non-standard layout can be remapped on the left; the mapping is saved per controller.</p>
+      </div>
+    </div>
+    <div class="actions"><button data-back="menu">Back</button></div>
+  </div>
+</section>
+
+<section id="settings" class="screen" hidden>
+  <div class="panel">
+    <h2>Settings</h2>
+    <div class="grid2">
+      <div>
+        <h4>Assists</h4>
+        <label class="check"><input type="checkbox" id="sTC"> Traction control</label>
+        <label class="check"><input type="checkbox" id="sABS"> Anti-lock brakes</label>
+        <label class="check"><input type="checkbox" id="sAuto"> Automatic gears</label>
+        <label class="check"><input type="checkbox" id="sLine"> Racing line (green = full throttle, yellow = lift, red = brake)</label>
+        <label class="check"><input type="checkbox" id="sAero"> Active aero (low-drag straight mode on straights)</label>
+      </div>
+      <div>
+        <h4>Display &amp; sound</h4>
+        <div class="row">
+          <label class="field"><span>Graphics</span><select id="sQual"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+          <label class="field"><span>Speed units</span><select id="sUnits"><option value="kmh">km/h</option><option value="mph">mph</option></select></label>
+        </div>
+        <label class="slider"><span>Volume</span><input id="sVol" type="range" min="0" max="1" step="0.05"><output></output></label>
+        <label class="check"><input type="checkbox" id="sMute"> Mute</label>
+      </div>
+    </div>
+    <div class="actions"><button data-back="menu">Back</button></div>
+  </div>
+</section>
+
+<section id="board" class="screen" hidden>
+  <div class="panel">
+    <h2>Leaderboard</h2>
+    <p class="mut">Best valid laps on this device (practice and race).</p>
+    <div id="boardBody"></div>
+    <div class="actions"><button data-back="menu">Back</button></div>
+  </div>
+</section>
+
+<section id="hud" hidden>
+  <div class="tl">
+    <div id="hudMode"></div>
+    <div class="row" style="gap:10px;align-items:baseline"><div id="pos"></div><div id="lapCnt"></div></div>
+    <div class="times">
+      <span>LAP</span><div><span id="lapNow"></span> <span id="delta"></span></div>
+      <span>LAST</span><div id="lapLast"></div>
+      <span>BEST</span><div id="lapBest"></div>
+    </div>
+    <div class="secs"><div class="sec" id="sec0">S1</div><div class="sec" id="sec1">S2</div><div class="sec" id="sec2">S3</div></div>
+  </div>
+  <div id="tower" hidden></div>
+  <div id="lightsBox" hidden><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="msg" class="msg"></div>
+  <div class="help">Esc pause · C camera · R reset · L line</div>
+  <div class="dash">
+    <div class="side"><div id="tyre"></div><div id="fuel" class="mut" style="margin-top:6px"></div></div>
+    <div class="main">
+      <div id="leds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="sg"><div><div id="spd">0</div><div id="spdU">KM/H</div></div><div id="gear">N</div></div>
+      <div class="ers" id="ers"><div id="ersBar"></div></div>
+      <div class="tags"><span class="tag" id="aero">STRAIGHT MODE</span><span class="tag" id="tcTag">TC</span><span class="tag" id="absTag">ABS</span></div>
+    </div>
+    <div class="pedals"><div><div id="thrBar"></div></div><div><div id="brkBar"></div></div></div>
+  </div>
+  <canvas id="mini" width="200" height="200"></canvas>
+
+  <div id="pause" class="overlay" hidden>
+    <div class="panel">
+      <h2>Paused</h2>
+      <div class="actions"><button id="pResume" class="primary">Resume</button><button id="pRestart">Restart session</button><button id="pGarage">Garage (pit)</button><button id="pQuit">Quit to menu</button></div>
+      <h4>Laps</h4>
+      <div id="pLaps"></div>
+    </div>
+  </div>
+  <div id="results" class="overlay" hidden>
+    <div class="panel">
+      <h2 id="resTitle">Results</h2>
+      <div id="resBody"></div>
+      <div class="actions"><button id="rAgain" class="primary">Race again</button><button id="rMenu">Menu</button></div>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

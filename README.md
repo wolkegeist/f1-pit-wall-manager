@@ -39,3 +39,9 @@ These files come from the official F1 media site and belong to Formula 1 and the
 Circuit geometry is derived from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), MIT License, © Tomislav Bacinger.
 
 This is an unofficial fan project. It is not affiliated with Formula 1, the FIA, or any team. Team and driver data is compiled from public reports and is approximate.
+
+## Pit Wall Racer (3D driving game)
+
+A separate 3D racing game lives in [`racer/`](racer/README.md): Free Practice and Race modes on
+Bahrain, Monaco, Silverstone and Monza against the 2027 grid, full car setup, keyboard and gamepad
+(DS4, Xbox, third-party). Run it with `cd racer && python3 -m http.server 8000`.
