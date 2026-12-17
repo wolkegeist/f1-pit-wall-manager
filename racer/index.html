@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pit Wall Racer</title>
+<meta name="claude:search" content="A 3D open-wheel racing game that runs in the browser, with Free Practice and Race modes on four real circuit layouts and the 2027 grid as AI rivals. Players tune a full car setup, drive with keyboard or gamepad, chase lap times with a ghost car and race from a lights-out grid start. Dark pit-wall style HUD with speed, gears, tyres, timing tower and minimap.">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+<style>
+:root { --bg:#0b0d12; --panel:rgba(14,17,24,.92); --line:#262c38; --txt:#e8ecf2; --mut:#8b95a5; --acc:#e10600; --good:#2fd46a; --bad:#ff4d4d; --pb:#b05cff; }
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font:14px/1.4 "Titillium Web","Segoe UI",system-ui,sans-serif; overflow:hidden; }
+canvas#view { position:fixed; inset:0; width:100%; height:100%; display:block; }
+.screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 110%, #3a0a0a 0%, #0b0d12 60%); overflow:auto; }
+.screen[hidden], [hidden] { display:none !important; }
+.panel { width:min(1100px,94vw); max-height:92vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px 26px; }
+h1 { font-size:58px; font-style:italic; font-weight:900; letter-spacing:-1px; margin:0; line-height:1; }
+h1 em { color:var(--acc); font-style:italic; }
+h2 { margin:0 0 14px; font-size:24px; font-style:italic; text-transform:uppercase; }
+h4 { margin:16px 0 6px; color:var(--mut); text-transform:uppercase; font-size:12px; letter-spacing:1px; }
+.mut { color:var(--mut); } .bad { color:var(--bad); } .good { color:var(--good); }
+button, select, input { font:inherit; color:inherit; }
+button { background:#1b2130; border:1px solid #2f3747; border-radius:8px; padding:10px 16px; cursor:pointer; }
+button:hover, button:focus { border-color:var(--acc); outline:none; background:#24171a; }
+button.primary { background:var(--acc); border-color:var(--acc); font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+button.primary:focus { box-shadow:0 0 0 3px #fff; }
+select, input[type=number] { background:#141925; border:1px solid #2f3747; border-radius:6px; padding:6px 8px; }
+select:focus, input:focus { outline:2px solid var(--acc); }
+input[type=range] { accent-color:var(--acc); width:100%; }
+input[type=range]:focus { outline:2px solid var(--acc); }
+.menu { display:flex; flex-direction:column; gap:10px; width:340px; margin-top:28px; }
+.menu button { text-align:left; font-size:18px; font-weight:700; font-style:italic; text-transform:uppercase; padding:14px 18px; }
+.menu button small { display:block; font-weight:400; font-style:normal; text-transform:none; font-size:12px; color:var(--mut); }
+.title { text-align:left; }
+.badge { margin-top:16px; color:var(--mut); font-size:12px; }
+.row { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
+.field { display:flex; flex-direction:column; gap:4px; min-width:170px; }
+.field span { font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.5px; }
+.cards { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.card { display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:10px; }
+.card canvas { background:#0c1018; border-radius:6px; width:100%; height:auto; margin-bottom:6px; }
+.card.on { border-color:var(--acc); background:#2a1418; }
+.card span { font-size:12px; }
+.actions { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; }
+.garage { display:grid; grid-template-columns: 1fr 300px; gap:22px; }
+.srow { display:grid; grid-template-columns: 240px 1fr 60px; gap:12px; align-items:center; padding:4px 0; border-bottom:1px solid #1c2230; }
+.sn small { display:block; color:var(--mut); font-size:11px; }
+output { text-align:right; font-variant-numeric:tabular-nums; }
+.stats { display:grid; gap:8px; }
+.stats div { background:#121722; border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+.stats b { display:block; font-size:18px; } .stats span { font-size:11px; color:var(--mut); }
+.tyres { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; }
+.tyre { display:flex; align-items:center; gap:6px; padding:6px 10px; font-size:12px; }
+.tyre.on { border-color:var(--acc); background:#2a1418; }
+.tyre i, #tyre i { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; border:4px solid; font-style:normal; font-weight:800; background:#111; font-size:11px; }
+.brow { display:grid; grid-template-columns: 200px 1fr 110px; gap:10px; align-items:center; padding:5px 0; border-bottom:1px solid #1c2230; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+.kbd { display:grid; grid-template-columns: 150px 1fr; gap:4px 12px; font-size:13px; }
+.kbd b { font-family:ui-monospace,monospace; color:#ffd36b; font-weight:600; }
+.slider { display:grid; grid-template-columns: 170px 1fr 50px; gap:10px; align-items:center; margin:6px 0; }
+.check { display:flex; gap:8px; align-items:center; margin:6px 0; }
+table { border-collapse:collapse; width:100%; }
+td, th { padding:5px 8px; border-bottom:1px solid #1c2230; text-align:left; font-variant-numeric:tabular-nums; }
+tr.me td { background:#2a1418; } tr.inv td { color:var(--mut); text-decoration:line-through; }
+.tc { display:inline-block; width:4px; height:14px; margin-right:6px; vertical-align:middle; border-radius:2px; }
+.lb { margin-bottom:14px; } .lb small { color:var(--mut); font-weight:400; text-transform:none; }
+
+/* HUD */
+#hud { position:fixed; inset:0; pointer-events:none; }
+#hud .tl { position:absolute; left:18px; top:16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-width:250px; }
+#hudMode { font-size:11px; letter-spacing:1px; color:var(--mut); }
+#pos { font-size:40px; font-weight:900; font-style:italic; line-height:1; }
+#pos small { font-size:16px; color:var(--mut); }
+#lapCnt { font-weight:700; font-style:italic; }
+.times { display:grid; grid-template-columns: 50px 1fr; font-variant-numeric:tabular-nums; margin-top:6px; }
+.times span { color:var(--mut); font-size:12px; }
+#lapNow { font-size:22px; font-weight:700; } #lapNow.bad { color:var(--bad); }
+#delta { font-weight:700; } #delta.good { color:var(--good); } #delta.bad { color:var(--bad); }
+.secs { display:flex; gap:4px; margin-top:6px; }
+.sec { flex:1; text-align:center; font-size:11px; padding:2px; border-radius:4px; background:#202736; }
+.sec.purple { background:var(--pb); } .sec.green { background:#1c9c4c; } .sec.yellow { background:#b5961a; color:#000; }
+#tower { position:absolute; left:18px; top:220px; width:170px; font-size:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px; max-height:calc(100vh - 260px); overflow:hidden; }
+#tower div { display:grid; grid-template-columns:20px 4px 40px 1fr; gap:6px; align-items:center; padding:1px 4px; }
+#tower div.me { background:var(--acc); border-radius:4px; }
+#tower i { height:12px; } #tower em { text-align:right; font-style:normal; color:#c5ccd6; font-variant-numeric:tabular-nums; }
+.dash { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); display:flex; gap:12px; align-items:flex-end; }
+.dash .main { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px 16px 10px; min-width:300px; text-align:center; }
+#leds { display:flex; gap:3px; justify-content:center; margin-bottom:4px; }
+#leds i { width:12px; height:12px; border-radius:50%; background:#222; }
+#leds i.g { background:#2fd46a; } #leds i.r { background:#ff3030; } #leds i.b { background:#4a7dff; }
+.sg { display:flex; align-items:flex-end; justify-content:center; gap:20px; }
+#spd { font-size:54px; font-weight:900; font-style:italic; line-height:1; font-variant-numeric:tabular-nums; min-width:120px; text-align:right; }
+#spdU { font-size:11px; color:var(--mut); }
+#gear { font-size:54px; font-weight:900; line-height:1; color:#ffd36b; min-width:40px; }
+.ers { margin-top:6px; height:8px; background:#1d2230; border-radius:4px; overflow:hidden; position:relative; }
+#ersBar { height:100%; background:#ffd400; }
+.ers.on #ersBar { background:#ff00b0; }
+.tags { display:flex; gap:6px; justify-content:center; margin-top:6px; }
+.tag { font-size:10px; letter-spacing:1px; padding:2px 6px; border-radius:4px; background:#1d2230; color:#6e7888; }
+.tag.on { background:#2fd46a; color:#000; } .tag.off { text-decoration:line-through; opacity:.5; }
+.pedals { display:flex; gap:4px; height:90px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px; }
+.pedals div { width:10px; background:#1d2230; border-radius:3px; display:flex; align-items:flex-end; overflow:hidden; }
+#thrBar { width:100%; background:var(--good); } #brkBar { width:100%; background:var(--bad); }
+.side { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font-size:12px; min-width:150px; }
+#tyre { display:flex; gap:10px; align-items:center; }
+#tyre div { display:flex; flex-direction:column; }
+#mini { position:absolute; right:18px; bottom:18px; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+.msg { position:absolute; top:18%; left:50%; transform:translateX(-50%); font-size:26px; font-weight:900; font-style:italic; text-transform:uppercase; text-shadow:0 2px 10px #000; text-align:center; }
+.msg.bad { color:var(--bad); } .msg.pb { color:#d6a5ff; } .msg.go { color:var(--good); font-size:40px; }
+#lightsBox { position:absolute; top:70px; left:50%; transform:translateX(-50%); display:flex; gap:10px; background:#111; padding:10px 14px; border-radius:10px; border:1px solid #333; }
+#lightsBox i { width:34px; height:34px; border-radius:50%; background:#300; box-shadow:inset 0 0 6px #000; }
+#lightsBox i.on { background:#ff1a1a; box-shadow:0 0 18px #ff1a1a; }
+.help { position:absolute; right:18px; top:16px; font-size:11px; color:#aab3c0; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+.overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.55); pointer-events:auto; }
+.overlay .panel { width:min(760px,94vw); }
+.overlay .actions { justify-content:flex-start; }
+
+/* team & driver picker */
+.teams { display:flex; gap:6px; flex-wrap:wrap; }
+.tlogo { display:flex; align-items:center; gap:6px; padding:6px 10px 6px 6px; font-size:12px; border-left:3px solid var(--tc); }
+.tlogo img { width:30px; height:30px; object-fit:contain; }
+.tlogo.on { background:#22262f; border-color:var(--tc); box-shadow:inset 0 -3px 0 var(--tc); }
+.pick { display:grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap:16px; margin-top:12px; align-items:stretch; }
+.pickcar { background:linear-gradient(180deg,#151a24,#0e1118); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; justify-content:center; }
+.pickcar img { width:100%; height:auto; filter:drop-shadow(0 14px 14px #000a); }
+.pcn { border-left:4px solid var(--tc); padding-left:10px; margin-top:8px; } .pcn b { display:block; font-size:20px; font-style:italic; } .pcn span { color:var(--mut); font-size:12px; }
+.drivers { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.dcard { position:relative; padding:0; overflow:hidden; height:300px; text-align:left; background:linear-gradient(160deg,#1b2030, #0d1017); border-bottom:4px solid #2f3747; }
+.dcard img { position:absolute; right:-6px; bottom:0; height:100%; width:auto; }
+.dcard.on { border-color:var(--tc); box-shadow:0 0 0 2px var(--tc); background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 35%,#111), #0d1017); }
+.dinfo { position:absolute; left:0; right:0; bottom:0; padding:10px; background:linear-gradient(0deg,#000d 55%,#0000); display:flex; flex-direction:column; gap:3px; }
+.dnum { font-size:34px; font-weight:900; font-style:italic; color:var(--tc); line-height:1; }
+.dinfo b { font-size:16px; }
+.dst { display:grid; grid-template-columns:72px 1fr 22px; gap:6px; align-items:center; font-size:11px; }
+.dst em { font-style:normal; color:#c5ccd6; } .dst i { display:block; height:4px; background:var(--tc); border-radius:2px; } .dst small { text-align:right; }
+
+/* garage */
+.gar { --y:#ffd400; align-items:flex-start; background:radial-gradient(ellipse at 90% -10%, #3a2a10 0%, #0b0d12 55%); }
+.gwrap { width:min(1240px,96vw); padding:22px 0 30px; }
+.ghead { display:flex; justify-content:space-between; align-items:flex-start; }
+.kick { color:var(--y); font-weight:800; letter-spacing:2px; text-transform:uppercase; font-size:13px; }
+.gh { font-size:52px; font-weight:900; font-style:italic; text-transform:uppercase; margin:0; line-height:1.05; }
+.gbtn { font-weight:800; font-style:italic; text-transform:uppercase; background:#141822; border:1px solid #2c3242; }
+.gbtn:focus, .gbtn:hover { border-color:var(--y); background:#1c1a12; }
+.gbtn.yel { background:var(--y); color:#111; border-color:var(--y); }
+.presets { display:flex; gap:10px; margin:14px 0 8px; overflow-x:auto; padding-bottom:4px; }
+.pcard { position:relative; flex:0 0 200px; text-align:left; display:flex; flex-direction:column; gap:2px; padding:10px 12px; background:#141822; }
+.pcard b { font-style:italic; font-weight:900; text-transform:uppercase; } .pcard small { color:var(--mut); font-size:11px; }
+.pcard.on { border-color:var(--y); background:linear-gradient(160deg,#3a3212,#171a20); } .pcard.on b { color:var(--y); }
+.pcard.add { flex:0 0 190px; border-style:dashed; justify-content:center; align-items:center; font-weight:800; font-style:italic; }
+.dft { position:relative; height:4px; background:#2c3242; border-radius:2px; margin:10px 4px 4px; } .dft i { position:absolute; top:-4px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:#fff; }
+.pcard.on .dft i { background:var(--y); }
+.dfl { display:flex; justify-content:space-between; font-size:11px; color:var(--mut); } .dfl em { font-style:normal; }
+.pdel { position:absolute; right:8px; top:6px; color:var(--mut); font-size:16px; }
+.stabs { display:flex; gap:6px; border-bottom:1px solid var(--line); margin:6px 0 12px; overflow-x:auto; }
+.stab { background:none; border:none; border-bottom:3px solid transparent; border-radius:0; font-weight:800; text-transform:uppercase; color:#aab3c0; padding:10px 12px; white-space:nowrap; }
+.stab.on { color:var(--y); border-bottom-color:var(--y); } .stab:focus { outline:2px solid #fff; }
+.gbody { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start; }
+.scard { background:#141822; border:1px solid var(--line); border-radius:12px; padding:12px 18px 14px; margin-bottom:10px; }
+.scard.focus { border-color:#4a4220; box-shadow:0 0 0 1px #4a4220; }
+.sh { display:flex; justify-content:space-between; gap:14px; } .sh b { font-size:18px; } .sh p { margin:2px 0 0; color:#aab3c0; font-size:13px; }
+.sv { font-size:30px; font-weight:900; font-style:italic; color:var(--y); white-space:nowrap; line-height:1.1; }
+.sl { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:center; margin-top:8px; }
+.rng { color:var(--mut); font-size:13px; }
+.track { position:relative; }
+.track .def { position:absolute; top:4px; width:2px; height:14px; background:#fff; pointer-events:none; }
+.track input[type=range] { -webkit-appearance:none; appearance:none; height:22px; background:transparent; width:100%; margin:0; }
+.track input[type=range]::-webkit-slider-runnable-track { height:4px; border-radius:2px; background:linear-gradient(90deg,var(--y) var(--p),#3a404e var(--p)); }
+.track input[type=range]::-moz-range-track { height:4px; border-radius:2px; background:linear-gradient(90deg,var(--y) var(--p),#3a404e var(--p)); }
+.track input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; margin-top:-7px; border-radius:50%; background:var(--y); box-shadow:0 0 0 5px #ffd40033; }
+.track input[type=range]::-moz-range-thumb { width:18px; height:18px; border:0; border-radius:50%; background:var(--y); box-shadow:0 0 0 5px #ffd40033; }
+.track input[type=range]:focus { outline:1px dashed var(--y); outline-offset:4px; }
+.limits { display:inline-block; color:#2fd46a; background:#0f2418; border:1px solid #1d4a2c; border-radius:20px; padding:6px 14px; font-weight:800; font-size:13px; text-transform:uppercase; }
+.gpanel { background:#141822; border:1px solid var(--line); border-radius:12px; padding:14px 20px; position:sticky; top:10px; }
+.gph { display:flex; justify-content:space-between; align-items:baseline; } .gph b { font-size:20px; font-weight:900; font-style:italic; text-transform:uppercase; } .gph span { color:var(--mut); font-size:13px; }
+.carsvg { width:100%; height:auto; margin:6px 0 2px; }
+.carsvg path, .carsvg circle { fill:none; stroke:#cfd6e0; stroke-width:1.3; stroke-linejoin:round; stroke-linecap:round; transition:stroke .15s; }
+.carsvg circle.tyre { fill:#10131a; }
+.carsvg .dim { stroke:#3a404e; } .carsvg .dash { stroke-dasharray:4 3; }
+.carsvg g.tab path, .carsvg g.tab circle { stroke:#8a7a2a; }
+.carsvg g.on path, .carsvg g.on circle { stroke:var(--y); stroke-width:2.2; filter:drop-shadow(0 0 3px #ffd400aa); }
+.mrow { display:grid; grid-template-columns:140px minmax(0,1fr) 90px; gap:12px; align-items:center; padding:5px 0; border-top:1px solid #1f2532; font-weight:700; }
+.mbar { position:relative; height:4px; background:#2c3242; border-radius:2px; }
+.mbar i { position:absolute; top:-1px; height:6px; border-radius:2px; background:#666; } .mbar i.up { background:#2fd46a; } .mbar i.down { background:#ff3b6b; }
+.mbar em { position:absolute; left:50%; top:-5px; width:2px; height:14px; background:#fff; }
+.mrow b { text-align:right; } .mrow b.up { color:#2fd46a; } .mrow b.down { color:#ff3b6b; }
+#summary { border-top:1px solid #1f2532; padding-top:10px; margin:6px 0 0; }
+.gfoot { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; border-top:1px solid var(--line); margin-top:16px; padding-top:14px; }
+.gacts { display:flex; gap:10px; flex-wrap:wrap; }
+.dlg { width:min(520px,94vw); } .dlg input { width:100%; padding:10px; background:#0e1118; border:1px solid #2f3747; border-radius:8px; }
+.gtoast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#ffd400; color:#111; font-weight:800; padding:8px 16px; border-radius:8px; }
+@media (max-width: 900px) { .gbody, .pick { grid-template-columns:1fr; } .gpanel { position:static; } .gh { font-size:38px; } }
+
+/* controls */
+.panel.wide { width:min(1200px,96vw); }
+.ctl { background:#1f2124; }
+.cpanel { background:#2c2e32; border-color:#3a3d42; }
+.chead { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
+.chead h2 { margin:0; font-style:normal; text-transform:none; font-size:24px; }
+.chead .stabs { border:0; margin:0; }
+.cpanel .stab.on { color:#3ddc97; border-bottom-color:#3ddc97; }
+.cinfo { color:#9aa1ab; font-size:13px; margin:8px 0; }
+.padsvg { width:100%; height:auto; display:block; }
+.padsvg .shell { fill:#232528; stroke:#3ddc97; stroke-width:2.5; filter:drop-shadow(0 0 6px #3ddc9755); }
+.padsvg .shell.inner { fill:none; stroke-width:1.2; opacity:.6; filter:none; }
+.padsvg .trigger, .padsvg .bumper { fill:#26292d; stroke:#3ddc97; stroke-width:1.8; }
+.padsvg .pt circle, .padsvg .pt rect { fill:#1a1c1f; stroke:#5a6068; stroke-width:1.5; transition:fill .08s; }
+.padsvg .pt .knob { fill:#2b2e33; stroke:#8a919b; }
+.padsvg .hub { fill:#1a1c1f; }
+.padsvg .ico { fill:none; stroke:#e9ecef; stroke-width:1.6; }
+.padsvg text { fill:#f2f4f6; font-size:13px; font-weight:800; text-anchor:middle; pointer-events:none; }
+.padsvg .fill { fill:#3ddc97; opacity:.8; }
+.padsvg .lead { fill:none; stroke:#6b717a; stroke-width:1; stroke-dasharray:3 3; }
+.padsvg .lead.unused { opacity:.35; }
+.padsvg .chip { cursor:pointer; outline:none; }
+.padsvg .chip .cbg { fill:#1d1f22; stroke:#4a4f57; stroke-width:1.5; filter:drop-shadow(0 2px 2px #0008); }
+.padsvg .chip .arm { fill:#4a4f57; } .padsvg .chip .arm.on { fill:#f2f4f6; }
+.padsvg .chip .lab { font-size:14px; font-weight:500; fill:#c8cdd3; }
+.padsvg .chip.unused .lab { fill:#6b717a; font-style:italic; }
+.padsvg .chip.sel .cbg, .padsvg .chip:focus .cbg { stroke:#3ddc97; stroke-width:2.5; filter:drop-shadow(0 0 6px #3ddc97); }
+.padsvg .chip.sel .lab, .padsvg .chip:focus .lab { fill:#3ddc97; }
+.padsvg .chip.listen .lab { fill:#ffd400; } .padsvg .chip.listen .cbg { stroke:#ffd400; }
+.padsvg .chip.on .cbg { fill:#3ddc97; } .padsvg .chip.on text { fill:#111; }
+.padsvg .lead.sel { stroke:#3ddc97; stroke-width:1.6; opacity:1; }
+.padsvg .pt.sel circle, .padsvg .pt.sel rect { stroke:#3ddc97; stroke-width:2.5; }
+.padsvg .trigger.sel, .padsvg .bumper.sel { fill:#2f4a3d; }
+.padsvg .pt.on circle:not(.ico), .padsvg .pt.on rect { fill:#3ddc97; } .padsvg .pt.on text { fill:#111; }
+.padsvg .trigger.on, .padsvg .bumper.on { fill:#3ddc97; }
+.bchips { display:flex; flex-wrap:wrap; gap:6px; }
+.bchip { background:#232528; border-color:#3a3d42; font-size:13px; padding:7px 12px; } .bchip b { color:#3ddc97; margin-left:6px; }
+.bchip.sel, .bchip:focus { border-color:#3ddc97; } .bchip.listen { border-color:#ffd400; }
+.tune { margin-top:14px; } .tune summary { cursor:pointer; color:#c8cdd3; font-weight:700; margin-bottom:8px; }
+.cfoot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:18px; padding-top:14px; border-top:1px solid #3a3d42; }
+.cbtn { display:flex; align-items:center; gap:8px; font-weight:800; background:none; border:none; padding:6px; }
+.cbtn i { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#1d1f22; border:1px solid #4a4f57; font-style:normal; font-size:13px; }
+.cmid { display:flex; align-items:center; gap:14px; text-align:center; } .cmid b { display:block; } .cmid small { color:#9aa1ab; }
+.kb { background:#1d1f22; border:1px solid #4a4f57; border-radius:6px; padding:3px 8px; font-size:11px; font-weight:800; color:#c8cdd3; }
+.kblist { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 24px; }
+.krow { display:grid; grid-template-columns:1fr 110px 110px; gap:8px; align-items:center; padding:4px 0; border-bottom:1px solid #3a3d42; }
+.kkey { font-family:ui-monospace,monospace; font-weight:700; color:#3ddc97; padding:7px; background:#232528; }
+.kkey.listen { background:#3a3212; color:#ffd400; }
+@media (max-width: 900px) { .kblist { grid-template-columns:1fr; } .cmid small { display:none; } }
+@media (max-width: 800px) { .cards { grid-template-columns:repeat(2,1fr); } .garage, .grid2 { grid-template-columns:1fr; } .srow { grid-template-columns: 1fr 1fr 50px; } h1 { font-size:40px; } }
+</style>
+</head>
+<body data-mode="menu">
+<canvas id="view"></canvas>
+
+<section id="menu" class="screen">
+  <div class="title">
+    <h1>PIT WALL <em>RACER</em></h1>
+    <div class="mut">2027 grid · 4 circuits · browser racing</div>
+    <div class="menu">
+      <button id="btnPractice" class="primary">Free Practice<small>Unlimited laps, lap timing, ghost of your best lap</small></button>
+      <button id="btnRace">Race<small>Grid start against the 2027 field</small></button>
+      <button id="btnControls">Controls<small>Keyboard, DS4 / DualSense, Xbox and other pads</small></button>
+      <button id="btnSettings">Settings<small>Assists, graphics, sound</small></button>
+      <button id="btnBoard">Leaderboard<small>Your best laps per circuit</small></button>
+    </div>
+    <div class="badge" id="padBadge"></div>
+  </div>
+</section>
+
+<section id="session" class="screen" hidden>
+  <div class="panel">
+    <h2 id="sessTitle">Session</h2>
+    <h4>Circuit</h4>
+    <div class="cards" id="trackCards"></div>
+    <h4>Team</h4>
+    <div class="teams" id="teamRow"></div>
+    <div class="pick"><div class="pickcar" id="pickCar"></div><div class="drivers" id="driverCards"></div></div>
+    <div id="raceOpts">
+      <h4>Race options</h4>
+      <div class="row">
+        <label class="field"><span>Laps</span><select id="optLaps"><option>3</option><option>5</option><option>10</option><option>15</option><option>25</option></select></label>
+        <label class="field"><span>AI difficulty</span><select id="optDiff"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="pro">Pro</option></select></label>
+        <label class="field"><span>Grid position</span><select id="optGrid"><option value="rating">By car + driver rating</option><option value="pole">Pole position</option><option value="back">Back of the grid</option><option value="random">Random</option></select></label>
+        <label class="field"><span>Tyre wear</span><select id="optWear"><option value="1">Real (x1)</option><option value="3">x3</option><option value="5">x5</option></select></label>
+        <label class="check"><input type="checkbox" id="optDamage"> Damage</label>
+      </div>
+    </div>
+    <div id="pracOpts">
+      <h4>Practice options</h4>
+      <div class="row">
+        <label class="field"><span>AI traffic</span><select id="optTraffic"><option value="0">None</option><option value="3">3 cars</option><option value="6">6 cars</option><option value="10">10 cars</option></select></label>
+        <label class="check"><input type="checkbox" id="optGhost"> Ghost of best lap</label>
+      </div>
+    </div>
+    <div class="actions"><button data-back="menu">Back</button><button id="btnToGarage" class="primary">Garage &amp; setup</button></div>
+  </div>
+</section>
+
+<section id="garage" class="screen gar" hidden>
+  <div class="gwrap">
+    <header class="ghead">
+      <div><div class="kick">// <span id="garTrack"></span> · <span id="garDriver"></span></div><h1 class="gh">Car setup</h1><p class="mut">Tune the car within the regulation limits. Setups are saved per circuit.</p></div>
+      <button id="garBack" class="gbtn">‹ Back</button>
+    </header>
+    <div class="presets" id="presetRow"></div>
+    <nav class="stabs" id="setTabs"></nav>
+    <div class="gbody">
+      <div class="gleft"><div id="setCards"></div><div class="limits" id="limits">✓ Within setup limits</div></div>
+      <div class="gpanel">
+        <div class="gph"><b>What this setup does</b><span>Est. vs Balanced</span></div>
+        <div id="carSvgBox"></div>
+        <div id="metrics"></div>
+        <p id="summary" class="mut"></p>
+      </div>
+    </div>
+    <footer class="gfoot">
+      <span class="mut">← → change · ↑ ↓ choose · Tab next section · pad: LB/RB section</span>
+      <div class="gacts"><button id="copyCode" class="gbtn">Copy setup code</button><button id="pasteCode" class="gbtn">Paste code</button><button id="resetDrv" class="gbtn">Reset</button><button id="btnDrive" class="gbtn yel">Save &amp; drive →</button></div>
+    </footer>
+  </div>
+  <div id="gdlg" class="overlay" hidden><div class="panel dlg"><h2 id="gdlgT"></h2><input id="gdlgIn" type="text" maxlength="400"><div class="actions"><button id="gdlgCancel" class="gbtn">Cancel</button><button id="gdlgOk" class="gbtn yel">OK</button></div></div></div>
+  <div id="gtoast" class="gtoast" hidden></div>
+</section>
+
+<section id="controls" class="screen ctl" hidden>
+  <div class="panel wide cpanel">
+    <div class="chead"><h2>Controls</h2><nav class="stabs" id="ctlTabs"><button class="stab" data-t="pad">Controller</button><button class="stab" data-t="kb">Keyboard</button></nav></div>
+    <div id="ctlPad">
+      <p id="padInfo" class="cinfo"></p>
+      <div id="padSvgBox"></div>
+      <p id="bindExtra" class="cinfo"></p>
+      <h4>All actions</h4>
+      <div id="bindList" class="bchips"></div>
+      <details class="tune"><summary>Tuning and vibration</summary>
+        <div class="grid2">
+          <div>
+            <label class="slider"><span>Steering deadzone</span><input id="cDead" type="range" min="0" max="0.3" step="0.01"><output></output></label>
+            <label class="slider"><span>Steering linearity</span><input id="cLin" type="range" min="1" max="2.5" step="0.05"><output></output></label>
+            <label class="slider"><span>Steering sensitivity</span><input id="cSens" type="range" min="0.5" max="1.5" step="0.05"><output></output></label>
+          </div>
+          <div>
+            <label class="slider"><span>Trigger deadzone</span><input id="cTrig" type="range" min="0" max="0.3" step="0.01"><output></output></label>
+            <label class="check"><input type="checkbox" id="cVib"> Vibration</label>
+            <label class="check"><input type="checkbox" id="cInv"> Invert steering</label>
+            <div class="row"><button id="cReset">Reset to default</button><button id="cTest">Test vibration</button></div>
+          </div>
+        </div>
+      </details>
+    </div>
+    <div id="ctlKb" hidden>
+      <p class="cinfo">Click a key slot, then press the key you want. Each action has two slots. Esc always pauses.</p>
+      <div id="kbList" class="kblist"></div>
+      <div class="row" style="margin-top:10px"><button id="kReset">Reset keyboard to default</button></div>
+    </div>
+    <footer class="cfoot">
+      <button data-back="menu" class="cbtn"><i>B</i> Back</button>
+      <div class="cmid"><span class="kb">LB</span><div><b>Default driving controls</b><small>Choose an action, then press the button you want</small></div><span class="kb">RB</span></div>
+      <span class="cbtn">Edit <i>A</i></span>
+    </footer>
+  </div>
+</section>
+
+<section id="settings" class="screen" hidden>
+  <div class="panel">
+    <h2>Settings</h2>
+    <div class="grid2">
+      <div>
+        <h4>Assists</h4>
+        <label class="check"><input type="checkbox" id="sTC"> Traction control</label>
+        <label class="check"><input type="checkbox" id="sABS"> Anti-lock brakes</label>
+        <label class="check"><input type="checkbox" id="sAuto"> Automatic gears</label>
+        <label class="check"><input type="checkbox" id="sLine"> Racing line (green = full throttle, yellow = lift, red = brake)</label>
+        <label class="check"><input type="checkbox" id="sAero"> Active aero (low-drag straight mode on straights)</label>
+      </div>
+      <div>
+        <h4>Display &amp; sound</h4>
+        <div class="row">
+          <label class="field"><span>Graphics</span><select id="sQual"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+          <label class="field"><span>Speed units</span><select id="sUnits"><option value="kmh">km/h</option><option value="mph">mph</option></select></label>
+        </div>
+        <label class="slider"><span>Volume</span><input id="sVol" type="range" min="0" max="1" step="0.05"><output></output></label>
+        <label class="check"><input type="checkbox" id="sMute"> Mute</label>
+      </div>
+    </div>
+    <div class="actions"><button data-back="menu">Back</button></div>
+  </div>
+</section>
+
+<section id="board" class="screen" hidden>
+  <div class="panel">
+    <h2>Leaderboard</h2>
+    <p class="mut">Best valid laps on this device (practice and race).</p>
+    <div id="boardBody"></div>
+    <div class="actions"><button data-back="menu">Back</button></div>
+  </div>
+</section>
+
+<section id="hud" hidden>
+  <div class="tl">
+    <div id="hudMode"></div>
+    <div class="row" style="gap:10px;align-items:baseline"><div id="pos"></div><div id="lapCnt"></div></div>
+    <div class="times">
+      <span>LAP</span><div><span id="lapNow"></span> <span id="delta"></span></div>
+      <span>LAST</span><div id="lapLast"></div>
+      <span>BEST</span><div id="lapBest"></div>
+    </div>
+    <div class="secs"><div class="sec" id="sec0">S1</div><div class="sec" id="sec1">S2</div><div class="sec" id="sec2">S3</div></div>
+  </div>
+  <div id="tower" hidden></div>
+  <div id="lightsBox" hidden><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="msg" class="msg"></div>
+  <div class="help">Esc pause · C camera · R reset · L line</div>
+  <div class="dash">
+    <div class="side"><div id="tyre"></div><div id="fuel" class="mut" style="margin-top:6px"></div></div>
+    <div class="main">
+      <div id="leds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="sg"><div><div id="spd">0</div><div id="spdU">KM/H</div></div><div id="gear">N</div></div>
+      <div class="ers" id="ers"><div id="ersBar"></div></div>
+      <div class="tags"><span class="tag" id="aero">STRAIGHT MODE</span><span class="tag" id="tcTag">TC</span><span class="tag" id="absTag">ABS</span></div>
+    </div>
+    <div class="pedals"><div><div id="thrBar"></div></div><div><div id="brkBar"></div></div></div>
+  </div>
+  <canvas id="mini" width="200" height="200"></canvas>
+
+  <div id="pause" class="overlay" hidden>
+    <div class="panel">
+      <h2>Paused</h2>
+      <div class="actions"><button id="pResume" class="primary">Resume</button><button id="pRestart">Restart session</button><button id="pGarage">Garage (pit)</button><button id="pQuit">Quit to menu</button></div>
+      <h4>Laps</h4>
+      <div id="pLaps"></div>
+    </div>
+  </div>
+  <div id="results" class="overlay" hidden>
+    <div class="panel">
+      <h2 id="resTitle">Results</h2>
+      <div id="resBody"></div>
+      <div class="actions"><button id="rAgain" class="primary">Race again</button><button id="rMenu">Menu</button></div>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
