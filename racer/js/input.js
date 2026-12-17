@@ -8,6 +8,19 @@ export const ACTIONS = [
   ["up", "Shift up"], ["down", "Shift down"], ["boost", "Boost (ERS)"],
   ["camera", "Change camera"], ["look", "Look back"], ["reset", "Reset to track"], ["pause", "Pause"],
 ];
+// Keyboard defaults (two slots per action). Escape always pauses as a safety key.
+export const KB_ACTIONS = [
+  ["throttle", "Throttle"], ["brake", "Brake / reverse"], ["left", "Steer left"], ["right", "Steer right"],
+  ["up", "Shift up"], ["down", "Shift down"], ["boost", "Boost (ERS)"], ["camera", "Change camera"],
+  ["look", "Look back"], ["reset", "Reset to track"], ["pause", "Pause"], ["line", "Racing line"], ["ghost", "Ghost car"], ["mute", "Mute"],
+];
+export const KB_DEFAULT = {
+  throttle: ["ArrowUp", "KeyW"], brake: ["ArrowDown", "KeyS"], left: ["ArrowLeft", "KeyA"], right: ["ArrowRight", "KeyD"],
+  up: ["KeyE", "KeyX"], down: ["KeyQ", "KeyZ"], boost: ["Space", ""], camera: ["KeyC", ""], look: ["KeyB", ""],
+  reset: ["KeyR", ""], pause: ["KeyP", "Escape"], line: ["KeyL", ""], ghost: ["KeyG", ""], mute: ["KeyM", ""],
+};
+export const keyLabel = (c) => !c ? "—" : c.replace(/^Key/, "").replace(/^Digit/, "").replace(/^Arrow(.*)/, (m, d) => ({ Up: "↑", Down: "↓", Left: "←", Right: "→" })[d]).replace("Space", "Space").replace("Escape", "Esc");
+
 // Standard mapping defaults: b = button index, a = axis index
 const STD = {
   steer: { a: 0 }, throttle: { b: 7 }, brake: { b: 6 },
@@ -38,11 +51,23 @@ export class Input {
     this.cfg = { deadzone: 0.08, steerLinearity: 1.4, triggerDead: 0.04, vibration: true, invertSteer: false, steerSens: 1 };
     this.maps = {};
     try { const d = JSON.parse(localStorage.getItem(LS_KEY) || "{}"); this.maps = d.maps || {}; Object.assign(this.cfg, d.cfg || {}); } catch (e) {}
+    this.kb = JSON.parse(JSON.stringify(KB_DEFAULT));
+    try { const k = JSON.parse(localStorage.getItem("racer_keys") || "null"); if (k) for (const a in KB_DEFAULT) if (Array.isArray(k[a])) this.kb[a] = k[a]; } catch (e) {}
+    this.keyListen = null;
     this.prevBtn = {};
     this.kSteer = 0;
     this.listening = null; // remap in progress
     this.padIndex = -1;
     addEventListener("keydown", (e) => {
+      if (this.keyListen) {
+        e.preventDefault(); e.stopPropagation();
+        const L = this.keyListen; this.keyListen = null;
+        if (e.code !== "Escape" || L.action === "pause") {
+          for (const a in this.kb) this.kb[a] = this.kb[a].map((c) => (c === e.code ? "" : c)); // no duplicates
+          this.kb[L.action][L.slot] = e.code; this.saveKeys();
+        }
+        L.cb && L.cb(); return;
+      }
       if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.key !== "Escape") return;
       if (!this.keys.has(e.code)) this.pressed.add(e.code);
       this.keys.add(e.code);
@@ -54,6 +79,9 @@ export class Input {
     addEventListener("gamepaddisconnected", () => { this.padIndex = -1; this.onPad && this.onPad(null); });
   }
 
+  saveKeys() { try { localStorage.setItem("racer_keys", JSON.stringify(this.kb)); } catch (e) {} }
+  resetKeys() { this.kb = JSON.parse(JSON.stringify(KB_DEFAULT)); this.saveKeys(); }
+  listenKey(action, slot, cb) { this.keyListen = { action, slot, cb }; }
   save() { localStorage.setItem(LS_KEY, JSON.stringify({ maps: this.maps, cfg: this.cfg })); }
 
   pad() {
@@ -117,27 +145,21 @@ export class Input {
   // Called once per frame. Returns driving inputs + edge-triggered actions.
   poll(dt) {
     const k = this.keys, out = { steer: 0, throttle: 0, brake: 0, boost: false, reverse: 0, events: new Set(), source: "kb" };
-    // keyboard
-    const left = k.has("ArrowLeft") || k.has("KeyA"), right = k.has("ArrowRight") || k.has("KeyD");
+    // keyboard (remappable)
+    const K = this.kb, has = (a) => K[a].some((c) => c && k.has(c)), hit = (a) => K[a].some((c) => c && this.pressed.has(c));
+    const left = has("left"), right = has("right");
     const target = (right ? 1 : 0) - (left ? 1 : 0);
     const rate = target === 0 ? 6 : (Math.sign(target) !== Math.sign(this.kSteer) ? 7 : 3.2);
     this.kSteer += Math.max(-rate * dt, Math.min(rate * dt, target - this.kSteer));
     let steer = this.kSteer;
-    let thr = k.has("ArrowUp") || k.has("KeyW") ? 1 : 0;
-    let brk = k.has("ArrowDown") || k.has("KeyS") ? 1 : 0;
-    let boost = k.has("Space");
+    let thr = has("throttle") ? 1 : 0;
+    let brk = has("brake") ? 1 : 0;
+    let boost = has("boost");
     const ev = out.events;
     const P = this.pressed;
-    if (P.has("KeyE") || P.has("KeyX")) ev.add("up");
-    if (P.has("KeyQ") || P.has("KeyZ")) ev.add("down");
-    if (P.has("KeyC")) ev.add("camera");
-    if (P.has("KeyR")) ev.add("reset");
-    if (P.has("Escape") || P.has("KeyP")) ev.add("pause");
-    if (P.has("KeyM")) ev.add("mute");
-    if (P.has("KeyG")) ev.add("ghost");
-    if (P.has("KeyL")) ev.add("line");
-    out.look = k.has("KeyB");
-    out.reverseKey = k.has("KeyS") || k.has("ArrowDown");
+    for (const a of ["up", "down", "camera", "reset", "pause", "mute", "ghost", "line"]) if (hit(a)) ev.add(a);
+    if (P.has("Escape")) ev.add("pause");
+    out.look = has("look");
     P.clear();
 
     // gamepad
@@ -162,7 +184,7 @@ export class Input {
       if (this._val(p, m.look) > 0.5) out.look = true;
       out.padBrake = bv;
       // d-pad for menus (standard mapping 12-15)
-      out.nav = { up: btn2(this, p, 12), down: btn2(this, p, 13), left: btn2(this, p, 14), right: btn2(this, p, 15), ok: btn2(this, p, 0), back: btn2(this, p, 1), start: btn2(this, p, 9) };
+      out.nav = { up: btn2(this, p, 12), down: btn2(this, p, 13), left: btn2(this, p, 14), right: btn2(this, p, 15), ok: btn2(this, p, 0), back: btn2(this, p, 1), start: btn2(this, p, 9), lb: btn2(this, p, 4), rb: btn2(this, p, 5) };
       // left stick as menu nav too
       const ay = p.axes[1] || 0, ax = p.axes[0] || 0;
       const nav = out.nav;

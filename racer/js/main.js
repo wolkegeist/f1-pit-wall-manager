@@ -6,8 +6,12 @@ import { AIDriver, autopilot } from "./ai.js";
 import { TEAMS, DRIVERS, COMPOUNDS, SETUP_FIELDS, defaultSetup, team, driver } from "./data.js";
 import { buildCar, animateCar, setCompound } from "./carmodel.js";
 import { buildWorld, gridSlot, buildLineOverlay } from "./scene.js";
-import { Input, ACTIONS, padType, bindLabel } from "./input.js";
+import { Input, padType } from "./input.js";
+import { renderControls as drawControls, tickControls } from "./controls.js";
+const renderControls = () => drawControls(input);
 import { Sound } from "./audio.js";
+import { openGarageUI, stepTab } from "./garage.js";
+import { teamLogo, carImg, driverFull } from "./media.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -112,17 +116,7 @@ function openSession() {
     b.onclick = () => { settings.track = t.key; saveSettings(); [...tc.children].forEach((c) => c.classList.remove("on")); b.classList.add("on"); };
     tc.appendChild(b);
   }
-  const ts = $("selTeam"); ts.innerHTML = TEAMS.map((t) => `<option value="${t.id}">${esc(t.name)} (car ${t.car})</option>`).join("");
-  ts.value = settings.team;
-  const fillDrivers = () => {
-    const ds = DRIVERS.filter((d) => d.team === ts.value);
-    $("selDriver").innerHTML = ds.map((d) => `<option value="${d.id}">#${d.num} ${esc(d.name)}</option>`).join("");
-    if (!ds.find((d) => d.id === settings.driver)) settings.driver = ds[0].id;
-    $("selDriver").value = settings.driver;
-  };
-  ts.onchange = () => { settings.team = ts.value; fillDrivers(); saveSettings(); };
-  $("selDriver").onchange = (e) => { settings.driver = e.target.value; saveSettings(); };
-  fillDrivers();
+  renderPick();
   $("raceOpts").hidden = pendingMode !== "race";
   $("pracOpts").hidden = pendingMode !== "practice";
   for (const [id, key] of [["optLaps", "laps"], ["optDiff", "difficulty"], ["optGrid", "grid"], ["optWear", "wearMul"], ["optTraffic", "traffic"]]) {
@@ -135,6 +129,29 @@ function openSession() {
   show("session");
 }
 $("btnToGarage").onclick = () => openGarage(false);
+
+// team strip + car + driver portraits
+function renderPick() {
+  const row = $("teamRow");
+  row.innerHTML = TEAMS.map((t) => `<button class="tlogo${t.id === settings.team ? " on" : ""}" data-t="${t.id}" style="--tc:${t.col}" title="${esc(t.name)}"><img src="${teamLogo(t.id)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${t.id.toUpperCase()}'}))"><span>${esc(t.name)}</span></button>`).join("");
+  row.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    settings.team = b.dataset.t;
+    const ds = DRIVERS.filter((d) => d.team === settings.team);
+    if (!ds.find((d) => d.id === settings.driver)) settings.driver = ds[0].id;
+    saveSettings(); renderPick();
+  }));
+  const t = team(settings.team);
+  if (!DRIVERS.find((d) => d.id === settings.driver && d.team === t.id)) settings.driver = DRIVERS.find((d) => d.team === t.id).id;
+  $("pickCar").innerHTML = `<img src="${carImg(t.id)}" alt="${esc(t.name)} car" onerror="this.style.display='none'"><div class="pcn" style="--tc:${t.col}"><b>${esc(t.name)}</b><span>Car rating ${t.car} · performance ${((1 + (t.car - 85) * 0.0025) * 100 - 100).toFixed(1)}%</span></div>`;
+  const K = ["Pace", "Racecraft", "Consistency", "Tyres"], I = [0, 1, 2, 5];
+  $("driverCards").innerHTML = DRIVERS.filter((d) => d.team === t.id).map((d) => `
+    <button class="dcard${d.id === settings.driver ? " on" : ""}" data-d="${d.id}" style="--tc:${t.col}">
+      <img src="${driverFull(d.id)}" alt="" onerror="this.style.visibility='hidden'">
+      <div class="dinfo"><span class="dnum">${d.num}</span><b>${esc(d.name)}</b>
+      ${I.map((ix, j) => `<span class="dst"><em>${K[j]}</em><i style="width:${(d.st[ix] - 50) * 2}%"></i><small>${d.st[ix]}</small></span>`).join("")}</div>
+    </button>`).join("");
+  $("driverCards").querySelectorAll("button").forEach((b) => (b.onclick = () => { settings.driver = b.dataset.d; saveSettings(); renderPick(); }));
+}
 
 function drawMini(cv, t, cars) {
   const g = cv.getContext("2d"), W = cv.width, H = cv.height;
@@ -151,89 +168,23 @@ function drawMini(cv, t, cars) {
 }
 
 // ---------- garage / setup ----------
-let garageReturn = false;
 function openGarage(fromPause) {
-  garageReturn = fromPause;
   const key = settings.track;
-  const s = fromPause && S ? { ...S.player.phys.setup } : loadSetup(key);
   const tdef = TRACKS.find((t) => t.key === key);
-  $("garTitle").textContent = `Garage · ${tdef.gp}`;
-  const wrap = $("setupList"); wrap.innerHTML = "";
-  let group = "";
-  for (const f of SETUP_FIELDS) {
-    if (f.g !== group) { group = f.g; const h = document.createElement("h4"); h.textContent = group; wrap.appendChild(h); }
-    const row = document.createElement("label"); row.className = "srow";
-    const dec = f.step < 1 ? (f.step < 0.1 ? 2 : 1) : 0;
-    row.innerHTML = `<span class="sn">${esc(f.n)}<small>${esc(f.hint)}</small></span><input type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${s[f.k]}"><output>${(+s[f.k]).toFixed(dec)}</output>`;
-    const inp = row.querySelector("input"), out = row.querySelector("output");
-    inp.oninput = () => { s[f.k] = +inp.value; out.textContent = (+inp.value).toFixed(dec); garageStats(s); };
-    wrap.appendChild(row);
-  }
-  const cs = $("compoundSel"); cs.innerHTML = "";
-  for (const [k, c] of Object.entries(COMPOUNDS)) {
-    const b = document.createElement("button"); b.className = "tyre" + (s.compound === k ? " on" : "");
-    b.innerHTML = `<i style="border-color:${c.col}">${k}</i>${c.name}`;
-    b.onclick = () => { s.compound = k; [...cs.children].forEach((x) => x.classList.remove("on")); b.classList.add("on"); garageStats(s); };
-    cs.appendChild(b);
-  }
-  const preset = (vals) => { Object.assign(s, vals); openGarageWith(s); };
-  $("preLow").onclick = () => preset({ frontWing: 8, rearWing: 5, rideF: 24, rideR: 52, finalDrive: 11 });
-  $("preMid").onclick = () => preset(defaultSetup());
-  $("preHigh").onclick = () => preset({ frontWing: 44, rearWing: 46, rideF: 28, rideR: 62, finalDrive: 2, suspF: 14, suspR: 12 });
-  $("btnDrive").textContent = fromPause ? "Back to track" : "Drive";
-  $("btnDrive").onclick = () => {
-    saveSetup(key, s);
-    if (fromPause && S) { S.player.phys.applySetup(s); setCompound(S.player.mesh, COMPOUNDS[s.compound].col); resetPlayerToPit(); show("hud"); S.paused = false; }
-    else startSession(pendingMode, s);
-  };
-  $("garBack").dataset.back = fromPause ? "hud" : "session";
-  $("garBack").onclick = () => { if (fromPause) { show("hud"); S.paused = true; $("pause").hidden = false; } else show("session"); };
-  garageStats(s);
+  const setup = fromPause && S ? { ...S.player.phys.setup } : loadSetup(key);
+  openGarageUI({
+    key, gp: tdef.gp, setup, savedAt: localStorage.getItem(setupKey(key) + "_at") || "", driver: driver(settings.driver), fromPause,
+    onDrive: (s) => {
+      saveSetup(key, s);
+      try { localStorage.setItem(setupKey(key) + "_at", new Date().toLocaleDateString(undefined, { day: "numeric", month: "short" })); } catch (e) {}
+      if (fromPause && S) { S.player.phys.applySetup(s); setCompound(S.player.mesh, COMPOUNDS[s.compound].col); resetPlayerToPit(); show("hud"); S.paused = false; }
+      else startSession(pendingMode, s);
+    },
+    onBack: () => { if (fromPause && S) { show("hud"); S.paused = true; $("pause").hidden = false; } else show("session"); },
+  });
   show("garage");
-  function openGarageWith(v) { saveSetup(key, v); openGarage(fromPause); }
-}
-function garageStats(s) {
-  const p = new CarPhysics(s, {});
-  const v = 0.5 * 1.2 * 70 * 70;
-  const df = ((p.clF + p.clR) * v) / 9.81, drag = p.cdA * v;
-  const bal = (p.clF / (p.clF + p.clR)) * 100;
-  const vmax = Math.min(p.vTop, Math.cbrt(p.power / (0.5 * 1.2 * p.cdA))) * 3.6;
-  $("garStats").innerHTML = `
-    <div><b>${Math.round(df)} kg</b><span>Downforce @252 km/h</span></div>
-    <div><b>${bal.toFixed(1)}%</b><span>Aero balance (front)</span></div>
-    <div><b>${Math.round(drag)} N</b><span>Drag @252 km/h</span></div>
-    <div><b>${Math.round(vmax)} km/h</b><span>Est. top speed</span></div>
-    <div><b>${(p.mechF / p.mechR * 100 - 100).toFixed(1)}%</b><span>Mech. balance (+ = more front grip)</span></div>
-    <div><b>${s.fuel} kg</b><span>Fuel (≈${(s.fuel / 1.5).toFixed(0)} laps)</span></div>`;
 }
 
-// ---------- controls screen ----------
-function renderControls() {
-  const p = input.pad();
-  const type = p ? padType(p.id) : "generic";
-  $("padInfo").innerHTML = p
-    ? `<b>${esc(p.id)}</b><br>Type: ${type === "ps" ? "PlayStation (DS4/DualSense)" : type === "xbox" ? "Xbox / XInput" : "Third-party / generic"} · mapping: ${p.mapping === "standard" ? "standard ✓" : "non-standard, remap below"}`
-    : "No controller detected. Connect a DS4, Xbox or other pad and press any button.";
-  const m = input.mapFor(p);
-  const list = $("bindList"); list.innerHTML = "";
-  for (const [a, n] of ACTIONS) {
-    const row = document.createElement("div"); row.className = "brow";
-    row.innerHTML = `<span>${n}</span><b>${bindLabel(type, m[a])}</b><button ${p ? "" : "disabled"}>Remap</button>`;
-    row.querySelector("button").onclick = (e) => {
-      const btn = e.target; btn.textContent = "Press…";
-      input.startListen(a, () => renderControls());
-    };
-    list.appendChild(row);
-  }
-  const c = input.cfg;
-  for (const [id, key] of [["cDead", "deadzone"], ["cLin", "steerLinearity"], ["cSens", "steerSens"], ["cTrig", "triggerDead"]]) {
-    const el = $(id); el.value = c[key]; el.nextElementSibling.textContent = (+c[key]).toFixed(2);
-    el.oninput = () => { c[key] = +el.value; el.nextElementSibling.textContent = (+el.value).toFixed(2); input.save(); };
-  }
-  for (const [id, key] of [["cVib", "vibration"], ["cInv", "invertSteer"]]) { const el = $(id); el.checked = !!c[key]; el.onchange = () => { c[key] = el.checked; input.save(); }; }
-  $("cReset").onclick = () => { input.resetMap(); renderControls(); };
-  $("cTest").onclick = () => input.rumble(0.8, 0.8, 300);
-}
 input.onPad = () => { if (!$("controls").hidden) renderControls(); $("padBadge").textContent = input.pad() ? "🎮 " + ({ ps: "PlayStation", xbox: "Xbox", generic: "Controller" })[padType(input.pad().id)] + " connected" : "⌨ Keyboard"; };
 input.onPad();
 
@@ -257,6 +208,7 @@ function renderBoard() {
 
 // ---------- session ----------
 let S = null;
+const DT = 1 / 240;
 const tmpLoc = {};
 
 function disposeScene(scene) {
@@ -367,14 +319,15 @@ function resetToTrack() {
 
 // ---------- main loop ----------
 let last = performance.now();
-const DT = 1 / 240;
+
 let acc = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dtR = Math.min(0.1, (now - last) / 1000); last = now;
   const inp = input.poll(dtR);
   if (!S || $("hud").hidden || !$("pause").hidden || !$("results").hidden) {
-    menuNav(inp.nav);
+    if (!$("controls").hidden) tickControls(input);
+    if (!input.listening && !input.keyListen) menuNav(inp.nav);
     if (S && !$("pause").hidden && ((inp.nav && (inp.nav.start || inp.nav.back)) || inp.events.has("pause"))) resume();
     if (S && !$("hud").hidden) render();
     return;

@@ -53,28 +53,62 @@ export const COMPOUNDS = {
 };
 
 // Car setup ranges. Every slider maps to a physics effect in physics.js.
-export const SETUP_FIELDS = [
-  { k: "frontWing", g: "Aero", n: "Front wing", min: 1, max: 50, step: 1, d: 26, hint: "More = sharper turn-in, more drag" },
-  { k: "rearWing", g: "Aero", n: "Rear wing", min: 1, max: 50, step: 1, d: 24, hint: "More = rear stability, lower top speed" },
-  { k: "diffOn", g: "Transmission", n: "Diff on-throttle", min: 10, max: 100, step: 5, d: 55, hint: "Higher = better traction, more understeer on exit" },
-  { k: "diffOff", g: "Transmission", n: "Diff off-throttle", min: 10, max: 100, step: 5, d: 50, hint: "Higher = stable under braking, less rotation" },
-  { k: "finalDrive", g: "Transmission", n: "Gear ratio (top speed)", min: 1, max: 11, step: 1, d: 6, hint: "Higher = longer gears, more top speed, slower acceleration" },
-  { k: "camberF", g: "Geometry", n: "Front camber", min: -3.5, max: -2.5, step: 0.05, d: -3.0, hint: "More negative = more cornering grip, more wear" },
-  { k: "camberR", g: "Geometry", n: "Rear camber", min: -2.0, max: -1.0, step: 0.05, d: -1.5, hint: "More negative = more rear grip in corners" },
-  { k: "toeF", g: "Geometry", n: "Front toe-out", min: 0.0, max: 0.5, step: 0.01, d: 0.05, hint: "More = sharper turn-in, more wear" },
-  { k: "toeR", g: "Geometry", n: "Rear toe-in", min: 0.1, max: 0.5, step: 0.01, d: 0.2, hint: "More = stable rear, slower on straights" },
-  { k: "suspF", g: "Suspension", n: "Front suspension", min: 1, max: 41, step: 1, d: 21, hint: "Stiffer = sharper but less front grip on bumps" },
-  { k: "suspR", g: "Suspension", n: "Rear suspension", min: 1, max: 41, step: 1, d: 18, hint: "Stiffer = more rotation, less traction" },
-  { k: "arbF", g: "Suspension", n: "Front anti-roll bar", min: 1, max: 21, step: 1, d: 10, hint: "Stiffer = more understeer" },
-  { k: "arbR", g: "Suspension", n: "Rear anti-roll bar", min: 1, max: 21, step: 1, d: 10, hint: "Stiffer = more oversteer" },
-  { k: "rideF", g: "Suspension", n: "Front ride height", min: 15, max: 50, step: 1, d: 26, hint: "Lower = more downforce, risk of bottoming" },
-  { k: "rideR", g: "Suspension", n: "Rear ride height", min: 40, max: 80, step: 1, d: 58, hint: "Higher rake = more front downforce, less stable" },
-  { k: "brakeBias", g: "Brakes", n: "Brake bias (front %)", min: 50, max: 70, step: 0.5, d: 57, hint: "Too high = front lock, too low = rear lock" },
-  { k: "brakePressure", g: "Brakes", n: "Brake pressure", min: 80, max: 100, step: 1, d: 100, hint: "Lower = easier to modulate, longer stops" },
-  { k: "pressF", g: "Tyres", n: "Front tyre pressure (psi)", min: 21, max: 25, step: 0.1, d: 23, hint: "Lower = more grip and wear, higher = less drag" },
-  { k: "pressR", g: "Tyres", n: "Rear tyre pressure (psi)", min: 19, max: 23, step: 0.1, d: 21, hint: "Lower = more traction and wear" },
-  { k: "fuel", g: "Strategy", n: "Fuel load (kg)", min: 5, max: 70, step: 1, d: 30, hint: "Each 10 kg costs about 0.3 s a lap" },
+// t = garage tab, part = highlighted part of the car drawing, u = unit shown with the value.
+export const SETUP_TABS = [
+  ["aero", "Aerodynamics"], ["trans", "Transmission"], ["susp", "Suspension"], ["brakes", "Brakes"], ["tyres", "Tyres & fuel"],
 ];
+export const SETUP_FIELDS = [
+  { k: "frontWing", t: "aero", part: "fw", n: "Front wing", min: 1, max: 50, step: 1, d: 26, hint: "More angle gives the front tyres more bite on turn-in, at the cost of a little drag." },
+  { k: "rearWing", t: "aero", part: "rw", n: "Rear wing", min: 1, max: 50, step: 1, d: 24, hint: "More angle plants the rear in fast corners but costs top speed." },
+  { k: "diffOn", t: "trans", part: "gearbox", n: "Differential on throttle", min: 10, max: 100, step: 5, d: 55, u: "%", hint: "Higher locking puts power down better out of slow corners but pushes the nose wide." },
+  { k: "diffOff", t: "trans", part: "gearbox", n: "Differential off throttle", min: 10, max: 100, step: 5, d: 50, u: "%", hint: "Higher locking keeps the car calm on entry; lower lets it rotate into the apex." },
+  { k: "finalDrive", t: "trans", part: "gearbox", n: "Gear ratio", min: 1, max: 11, step: 1, d: 6, hint: "Longer gears raise top speed and soften acceleration out of corners." },
+  { k: "suspF", t: "susp", part: "suspF", n: "Front suspension", min: 1, max: 41, step: 1, d: 21, hint: "A stiffer front sharpens response but gives up grip over bumps and kerbs." },
+  { k: "suspR", t: "susp", part: "suspR", n: "Rear suspension", min: 1, max: 41, step: 1, d: 18, hint: "A stiffer rear helps the car rotate but costs traction on exit." },
+  { k: "arbF", t: "susp", part: "suspF", n: "Front anti-roll bar", min: 1, max: 21, step: 1, d: 10, hint: "A stiffer front bar reduces roll and calms turn-in, adding understeer." },
+  { k: "arbR", t: "susp", part: "suspR", n: "Rear anti-roll bar", min: 1, max: 21, step: 1, d: 10, hint: "A stiffer rear bar helps the car turn but makes the rear livelier." },
+  { k: "rideF", t: "susp", part: "floor", n: "Front ride height", min: 15, max: 50, step: 1, d: 26, u: " mm", hint: "Lower makes more downforce; too low and the floor bottoms out at speed." },
+  { k: "rideR", t: "susp", part: "floor", n: "Rear ride height", min: 40, max: 80, step: 1, d: 58, u: " mm", hint: "More rake adds front downforce and agility but less stability." },
+  { k: "camberF", t: "susp", part: "wheelF", n: "Front camber", min: -3.5, max: -2.5, step: 0.05, d: -3.0, u: "°", hint: "More negative camber adds cornering grip, costs braking grip and wears the tyre." },
+  { k: "camberR", t: "susp", part: "wheelR", n: "Rear camber", min: -2.0, max: -1.0, step: 0.05, d: -1.5, u: "°", hint: "More negative camber adds rear grip in corners and heats the tyre." },
+  { k: "toeF", t: "susp", part: "wheelF", n: "Front toe-out", min: 0.0, max: 0.5, step: 0.01, d: 0.05, u: "°", hint: "More toe-out sharpens the first part of turn-in and wears the fronts." },
+  { k: "toeR", t: "susp", part: "wheelR", n: "Rear toe-in", min: 0.1, max: 0.5, step: 0.01, d: 0.2, u: "°", hint: "More toe-in steadies the rear at the cost of a little straight-line speed." },
+  { k: "brakeBias", t: "brakes", part: "brakes", n: "Brake balance", min: 50, max: 70, step: 0.5, d: 57, u: "% front", hint: "Move braking forward for stability, at the risk of locking the fronts." },
+  { k: "brakePressure", t: "brakes", part: "brakes", n: "Brake pressure", min: 80, max: 100, step: 1, d: 100, u: "%", hint: "More pressure stops the car harder and makes lock-ups easier." },
+  { k: "pressF", t: "tyres", part: "wheelF", n: "Front tyre pressure", min: 21, max: 25, step: 0.1, d: 23, u: " psi", hint: "Lower pressure gives more grip and more wear; higher runs cooler and freer." },
+  { k: "pressR", t: "tyres", part: "wheelR", n: "Rear tyre pressure", min: 19, max: 23, step: 0.1, d: 21, u: " psi", hint: "Lower pressure gives more traction and more wear." },
+  { k: "fuel", t: "tyres", part: "fuel", n: "Fuel load", min: 5, max: 70, step: 1, d: 30, u: " kg", hint: "About 1.5 kg a lap. Each extra 10 kg costs roughly 0.3 s a lap." },
+];
+
+// Preset setups (partial: the rest comes from defaultSetup)
+export const PRESETS = {
+  balanced: { name: "Balanced", v: {} },
+  maxdf: { name: "Max downforce", v: { frontWing: 46, rearWing: 48, rideF: 24, rideR: 62, finalDrive: 3, suspF: 16, suspR: 14 } },
+  lowdrag: { name: "Low drag", v: { frontWing: 9, rearWing: 5, rideF: 25, rideR: 52, finalDrive: 11, toeR: 0.12, toeF: 0.02 } },
+};
+
+// A driver's own preset, from their ratings: aggressive, high-pace drivers run a pointier,
+// lower-drag car; strong tyre managers run softer and kinder to the tyres.
+export function driverPreset(d) {
+  const [pace, craft, cons, , , tyre] = d.st;
+  const sharp = (pace - 85) / 12; // -1..1
+  const kind = (tyre - 82) / 10;
+  const r = (x, lo, hi, st) => Math.max(lo, Math.min(hi, Math.round(x / st) * st));
+  return {
+    frontWing: r(26 + sharp * 6, 1, 50, 1),
+    rearWing: r(24 - sharp * 8 + (cons - 82) * 0.2, 1, 50, 1),
+    diffOn: r(55 + sharp * 10, 10, 100, 5),
+    diffOff: r(50 - sharp * 8, 10, 100, 5),
+    finalDrive: r(6 + sharp * 2, 1, 11, 1),
+    arbF: r(10 - sharp * 3, 1, 21, 1),
+    arbR: r(10 + sharp * 3, 1, 21, 1),
+    suspF: r(21 - kind * 3, 1, 41, 1),
+    suspR: r(18 - kind * 3, 1, 41, 1),
+    camberF: r(-3.0 + kind * 0.15, -3.5, -2.5, 0.05),
+    brakeBias: r(57 + (craft - 85) * 0.12, 50, 70, 0.5),
+    pressF: r(23 + kind * 0.3, 21, 25, 0.1),
+  };
+}
 
 export function defaultSetup() {
   const s = { compound: "S" };

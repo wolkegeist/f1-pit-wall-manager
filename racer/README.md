@@ -27,12 +27,26 @@ Gamepads work best when the page is opened directly like this, not inside an emb
 
 Circuits (first batch): Bahrain, Monaco, Silverstone, Monza.
 
+## Team & driver picker
+
+Teams show Ky's logos and car side views (`../img/teams`, `../assets/cars`), drivers their
+full-length photos (`../img/drivers/full`) with ratings. Paths are set in `js/media.js`; a copy
+served with the images beside `index.html` adds `<meta name="media-base" content="./">`.
+
 ## Car setup
 
 Tyre compound (S/M/H/Inter/Wet), front and rear wing, differential on/off throttle, gear ratio,
 camber, toe, suspension, anti-roll bars, ride heights (rake), brake bias and pressure, tyre
 pressures and fuel load. Each value feeds the physics in `js/physics.js` (aero balance, mechanical
 balance, traction, top speed, tyre heat and wear). Setups are saved per circuit in the browser.
+
+The garage screen (`js/garage.js`) has preset cards (My setup, the driver's own preset, Max
+downforce, Balanced, Low drag, plus your saved presets) with a downforce ↔ top speed marker,
+tabs (Aero, Transmission, Suspension, Brakes, Tyres & fuel), sliders with a mark at the default
+value, a line drawing of the car that lights up the part being tuned, and an estimate of the
+change versus Balanced (top speed, fast and slow corner grip, braking distance, tyre wear).
+Setups can be copied and pasted as text codes (`PWR1-…`). Keys: ← → change, ↑ ↓ choose,
+Tab next section; on a pad, LB/RB switch sections.
 
 ## Controls
 
@@ -41,7 +55,7 @@ C camera, B look back, R reset, L racing line, G ghost, M mute, Esc pause.
 
 Gamepad: DualShock 4 / DualSense, Xbox and other XInput pads use the browser's standard layout
 (left stick, R2/RT throttle, L2/LT brake, R1/L1 shift, ✕/A boost, △/Y camera, ○/B look back, □/X reset).
-Third-party pads with a non-standard layout can be remapped in Controls (saved per controller).
+Controls has a Controller tab (a drawn Xbox-layout pad whose buttons, triggers and sticks light up live; click an action or a part of the pad to remap, saved per controller) and a Keyboard tab (two remappable keys per action).
 Deadzone, steering linearity, sensitivity, trigger deadzone, vibration and invert steering are adjustable.
 
 ## Files
