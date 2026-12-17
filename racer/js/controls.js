@@ -5,44 +5,71 @@ import { ACTIONS, KB_ACTIONS, padType, bindLabel, keyLabel } from "./input.js";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-// Part positions on the drawing (standard layout). key = "b<i>" for buttons, "a<i>" for axes.
+// Pad drawing (original, Xbox layout). Pad coordinates are in a 900x470 view.
+// Each part: where it sits on the pad (x,y), which side its chip is on, the chip's row y and glyph.
 const PARTS = {
-  b6: { x: 150, y: 46, lx: 0, ly: 30, side: "l" }, b7: { x: 450, y: 46, lx: 600, ly: 30, side: "r" },
-  b4: { x: 175, y: 88, lx: 0, ly: 74, side: "l" }, b5: { x: 425, y: 88, lx: 600, ly: 74, side: "r" },
-  a0: { x: 180, y: 168, lx: 0, ly: 150, side: "l" }, a1: { x: 180, y: 168, lx: 0, ly: 150, side: "l" }, b10: { x: 180, y: 168, lx: 0, ly: 170, side: "l" },
-  a2: { x: 372, y: 246, lx: 600, ly: 300, side: "r" }, a3: { x: 372, y: 246, lx: 600, ly: 300, side: "r" }, b11: { x: 372, y: 246, lx: 600, ly: 320, side: "r" },
-  b12: { x: 228, y: 226, lx: 0, ly: 214, side: "l" }, b13: { x: 228, y: 270, lx: 0, ly: 286, side: "l" },
-  b14: { x: 206, y: 248, lx: 0, ly: 238, side: "l" }, b15: { x: 250, y: 248, lx: 0, ly: 262, side: "l" },
-  b3: { x: 420, y: 132, lx: 600, ly: 118, side: "r" }, b1: { x: 454, y: 166, lx: 600, ly: 162, side: "r" },
-  b0: { x: 420, y: 200, lx: 600, ly: 206, side: "r" }, b2: { x: 386, y: 166, lx: 600, ly: 140, side: "r" },
-  b8: { x: 266, y: 166, lx: 0, ly: 110, side: "l" }, b9: { x: 334, y: 166, lx: 600, ly: 96, side: "r" },
-  b16: { x: 300, y: 118, lx: 300, ly: 20, side: "c" },
+  b4: { x: 330, y: 150, side: "l", cy: 64, g: "LB", shape: "bump" },
+  b6: { x: 318, y: 118, side: "l", cy: 108, g: "LT", shape: "trig" },
+  a0: { x: 364, y: 214, side: "l", cy: 184, g: "L", shape: "stick" },
+  b12: { x: 417, y: 266, side: "l", cy: 244, g: "up", shape: "dpad" },
+  b14: { x: 398, y: 285, side: "l", cy: 282, g: "left", shape: "dpad" },
+  b15: { x: 436, y: 285, side: "l", cy: 320, g: "right", shape: "dpad" },
+  b13: { x: 417, y: 304, side: "l", cy: 358, g: "down", shape: "dpad" },
+  b8: { x: 424, y: 212, side: "l", cy: 404, g: "view", shape: "small" },
+  b5: { x: 570, y: 150, side: "r", cy: 64, g: "RB", shape: "bump" },
+  b7: { x: 582, y: 118, side: "r", cy: 108, g: "RT", shape: "trig" },
+  b9: { x: 476, y: 212, side: "r", cy: 160, g: "menu", shape: "small" },
+  b3: { x: 559, y: 181, side: "r", cy: 204, g: "Y", shape: "face" },
+  b1: { x: 590, y: 212, side: "r", cy: 244, g: "B", shape: "face" },
+  b0: { x: 559, y: 243, side: "r", cy: 284, g: "A", shape: "face" },
+  b2: { x: 528, y: 212, side: "r", cy: 324, g: "X", shape: "face" },
+  a2: { x: 503, y: 285, side: "r", cy: 364, g: "R", shape: "stick" },
+  b16: { x: 450, y: 166, side: "c", cy: 30, g: "home", shape: "home" },
 };
-const partKey = (b) => (!b ? null : b.b !== undefined ? "b" + b.b : "a" + b.a);
+const partKey = (b) => { if (!b) return null; if (b.b !== undefined) return "b" + b.b; return b.a <= 1 ? "a0" : b.a <= 3 ? "a2" : "a" + b.a; };
+const L_CHIP = 150, R_CHIP = 750, L_ELB = 196, R_ELB = 704;
 
-const PAD_SVG = `
-<svg viewBox="-130 14 860 340" class="padsvg" aria-label="Controller">
-  <path class="body" d="M150 96 C200 80 400 80 450 96 C520 116 556 200 570 280 C582 346 536 362 506 334 C482 312 462 282 420 276 L180 276 C138 282 118 312 94 334 C64 362 18 346 30 280 C44 200 80 116 150 96 Z"/>
-  <g class="pt" data-p="b6"><path d="M112 58 C118 34 176 28 196 46 L194 70 L120 78 Z"/><rect class="fill" x="120" y="62" width="74" height="0"/><text x="156" y="58">LT</text></g>
-  <g class="pt" data-p="b7"><path d="M488 58 C482 34 424 28 404 46 L406 70 L480 78 Z"/><rect class="fill" x="406" y="62" width="74" height="0"/><text x="444" y="58">RT</text></g>
-  <g class="pt" data-p="b4"><path d="M118 98 C140 78 206 74 230 80 L226 96 C196 92 160 96 128 110 Z"/><text x="176" y="93">LB</text></g>
-  <g class="pt" data-p="b5"><path d="M482 98 C460 78 394 74 370 80 L374 96 C404 92 440 96 472 110 Z"/><text x="424" y="93">RB</text></g>
-  <g class="pt stick" data-p="a0"><circle cx="180" cy="168" r="34"/><circle class="knob" cx="180" cy="168" r="22"/><text x="180" y="172">LS</text></g>
-  <g class="pt stick" data-p="a2"><circle cx="372" cy="246" r="30"/><circle class="knob" cx="372" cy="246" r="20"/><text x="372" y="250">RS</text></g>
-  <g class="pt" data-p="b12"><rect x="217" y="215" width="22" height="22" rx="3"/></g>
-  <g class="pt" data-p="b13"><rect x="217" y="259" width="22" height="22" rx="3"/></g>
-  <g class="pt" data-p="b14"><rect x="195" y="237" width="22" height="22" rx="3"/></g>
-  <g class="pt" data-p="b15"><rect x="239" y="237" width="22" height="22" rx="3"/></g>
-  <rect class="body" x="217" y="237" width="22" height="22"/>
-  <g class="pt face" data-p="b3"><circle cx="420" cy="132" r="16"/><text x="420" y="137">Y</text></g>
-  <g class="pt face" data-p="b1"><circle cx="454" cy="166" r="16"/><text x="454" y="171">B</text></g>
-  <g class="pt face" data-p="b0"><circle cx="420" cy="200" r="16"/><text x="420" y="205">A</text></g>
-  <g class="pt face" data-p="b2"><circle cx="386" cy="166" r="16"/><text x="386" y="171">X</text></g>
-  <g class="pt" data-p="b8"><rect x="254" y="158" width="24" height="16" rx="8"/></g>
-  <g class="pt" data-p="b9"><rect x="322" y="158" width="24" height="16" rx="8"/></g>
-  <g class="pt" data-p="b16"><circle cx="300" cy="118" r="17"/><text x="300" y="123">⊗</text></g>
-  <g id="callouts"></g>
-</svg>`;
+function chip(P, x, y) {
+  const t = (s, dy = 5, fs = 13) => `<text x="${x}" y="${y + dy}" style="font-size:${fs}px">${s}</text>`;
+  switch (P.shape) {
+    case "bump": return `<path class="cbg" d="M${x - 24} ${y + 10} Q${x - 24} ${y - 12} ${x} ${y - 12} Q${x + 24} ${y - 12} ${x + 24} ${y + 10} Z"/>${t(P.g, 4, 12)}`;
+    case "trig": return `<path class="cbg" d="M${x - 20} ${y - 14} H${x + 20} V${y + 4} Q${x} ${y + 18} ${x - 20} ${y + 4} Z"/>${t(P.g, 2, 12)}`;
+    case "dpad": {
+      const arm = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[P.g];
+      let d = ""; for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) d += `<rect class="${dx === arm[0] && dy === arm[1] ? "arm on" : "arm"}" x="${x + dx * 9 - 4.5}" y="${y + dy * 9 - 4.5}" width="9" height="9" rx="2"/>`;
+      return `<circle class="cbg" cx="${x}" cy="${y}" r="18"/>${d}`;
+    }
+    case "small": return `<circle class="cbg" cx="${x}" cy="${y}" r="16"/>${P.g === "menu" ? `<path class="ico" d="M${x - 6} ${y - 4} h12 M${x - 6} ${y} h12 M${x - 6} ${y + 4} h12"/>` : `<rect class="ico" x="${x - 6}" y="${y - 5}" width="8" height="7"/><rect class="ico" x="${x - 2}" y="${y - 2}" width="8" height="7"/>`}`;
+    case "home": return `<circle class="cbg" cx="${x}" cy="${y}" r="17"/><circle class="ico" cx="${x}" cy="${y}" r="8"/><path class="ico" d="M${x - 5} ${y - 5} L${x + 5} ${y + 5} M${x + 5} ${y - 5} L${x - 5} ${y + 5}"/>`;
+    default: return `<circle class="cbg" cx="${x}" cy="${y}" r="17"/>${t(P.g, 5, 14)}`;
+  }
+}
+
+const PAD = `
+  <g class="pad">
+    <path class="trigger" data-p="b6" d="M296 98 C300 78 340 72 356 84 L354 118 L300 124 Z"/>
+    <path class="trigger" data-p="b7" d="M604 98 C600 78 560 72 544 84 L546 118 L600 124 Z"/>
+    <path class="bumper" data-p="b4" d="M286 150 C300 128 350 120 386 124 L384 140 C350 138 316 146 296 160 Z"/>
+    <path class="bumper" data-p="b5" d="M614 150 C600 128 550 120 514 124 L516 140 C550 138 584 146 604 160 Z"/>
+    <path class="shell" d="M318 140 C360 128 540 128 582 140 C640 156 672 230 684 300 C694 356 656 372 630 348 C608 328 592 304 556 300 L344 300 C308 304 292 328 270 348 C244 372 206 356 216 300 C228 230 260 156 318 140 Z"/>
+    <path class="shell inner" d="M330 150 C370 140 530 140 570 150"/>
+    <g class="pt" data-p="b16"><circle cx="450" cy="166" r="17"/><circle class="ico" cx="450" cy="166" r="8"/><path class="ico" d="M445 161 L455 171 M455 161 L445 171"/></g>
+    <g class="pt" data-p="a0"><circle cx="364" cy="214" r="28"/><circle class="knob" cx="364" cy="214" r="18"/><text x="364" y="219">L</text></g>
+    <g class="pt" data-p="a2"><circle cx="503" cy="285" r="26"/><circle class="knob" cx="503" cy="285" r="17"/><text x="503" y="290">R</text></g>
+    <g class="pt" data-p="b12"><rect x="408" y="257" width="18" height="18" rx="3"/></g>
+    <g class="pt" data-p="b13"><rect x="408" y="295" width="18" height="18" rx="3"/></g>
+    <g class="pt" data-p="b14"><rect x="389" y="276" width="18" height="18" rx="3"/></g>
+    <g class="pt" data-p="b15"><rect x="427" y="276" width="18" height="18" rx="3"/></g>
+    <rect class="hub" x="408" y="276" width="18" height="18"/>
+    <g class="pt" data-p="b8"><circle cx="424" cy="212" r="9"/></g>
+    <g class="pt" data-p="b9"><circle cx="476" cy="212" r="9"/></g>
+    <g class="pt" data-p="b3"><circle cx="559" cy="181" r="14"/><text x="559" y="186">Y</text></g>
+    <g class="pt" data-p="b1"><circle cx="590" cy="212" r="14"/><text x="590" y="217">B</text></g>
+    <g class="pt" data-p="b0"><circle cx="559" cy="243" r="14"/><text x="559" y="248">A</text></g>
+    <g class="pt" data-p="b2"><circle cx="528" cy="212" r="14"/><text x="528" y="217">X</text></g>
+    <rect class="fill" data-f="b6" x="304" y="120" width="48" height="0"/>
+    <rect class="fill" data-f="b7" x="548" y="120" width="48" height="0"/>
+  </g>`;
 
 let tab = "pad", sel = null;
 
@@ -54,43 +81,60 @@ export function renderControls(input) {
   $("ctlPad").hidden = tab !== "pad"; $("ctlKb").hidden = tab !== "kb";
   if (tab === "pad") renderPad(input); else renderKb(input);
 }
+export function stepCtlTab(input) { tab = tab === "pad" ? "kb" : "pad"; renderControls(input); }
 
 function renderPad(input) {
   const p = input.pad();
   const type = p ? padType(p.id) : "xbox";
-  $("padInfo").innerHTML = p
-    ? `<b>${esc(p.id)}</b><br>${type === "ps" ? "PlayStation (DS4 / DualSense)" : type === "xbox" ? "Xbox / XInput" : "Third-party / generic"} · ${p.mapping === "standard" ? "standard layout ✓" : "non-standard layout: remap the actions below"}`
-    : "No controller detected. Connect a DS4, DualSense, Xbox or other pad and press any button. You can still view the layout.";
-  if (!$("padSvgBox").firstChild) $("padSvgBox").innerHTML = PAD_SVG;
+  $("padInfo").textContent = p
+    ? `${p.id} · ${type === "ps" ? "PlayStation layout (✕=A ○=B □=X △=Y)" : type === "xbox" ? "Xbox / XInput" : "Third-party pad"} · ${p.mapping === "standard" ? "standard layout" : "non-standard layout, remap below"}`
+    : "No controller detected: connect a pad and press any button.";
   const m = input.mapFor(p);
-  // callouts with the action name on the drawing
   const byPart = {};
-  for (const [a, n] of ACTIONS) { const k = partKey(m[a]); if (k && PARTS[k]) (byPart[k] = byPart[k] || []).push({ a, n }); }
-  let co = "";
-  for (const [k, list] of Object.entries(byPart)) {
-    const P = PARTS[k], anchor = P.side === "l" ? "start" : P.side === "r" ? "end" : "middle";
-    const anchor2 = P.side === "l" ? "end" : P.side === "r" ? "start" : "middle";
-    const tx = P.side === "l" ? -6 : P.side === "r" ? 606 : P.lx, ty = P.side === "c" ? P.ly : P.ly + 4;
-    co += `<g class="co" data-p="${k}"><path d="M${P.x} ${P.y} L${P.lx} ${P.ly}"/><text x="${tx}" y="${ty}" style="text-anchor:${anchor2}">${esc(list.map((x) => x.n.replace(" (axis)", "")).join(" · "))}</text></g>`;
+  for (const [a, n] of ACTIONS) { const k = partKey(m[a]); (byPart[k] = byPart[k] || []).push({ a, n: n.replace(" (axis)", "") }); }
+  let svg = `<svg viewBox="0 0 900 450" class="padsvg" aria-label="Controller layout">`;
+  // leaders first (under the pad)
+  for (const [k, P] of Object.entries(PARTS)) {
+    const used = !!byPart[k];
+    let d;
+    if (P.side === "l") d = `M${L_CHIP + 22} ${P.cy} H${L_ELB} L${P.x} ${P.y}`;
+    else if (P.side === "r") d = `M${R_CHIP - 22} ${P.cy} H${R_ELB} L${P.x} ${P.y}`;
+    else d = `M450 ${P.cy + 18} V${P.y - 18}`;
+    svg += `<path class="lead${used ? "" : " unused"}" data-k="${k}" d="${d}"/>`;
   }
-  $("callouts").innerHTML = co;
-  const list = $("bindList"); list.innerHTML = "";
-  for (const [a, n] of ACTIONS) {
-    const row = document.createElement("button"); row.className = "brow" + (sel === a ? " sel" : ""); row.dataset.a = a;
-    row.innerHTML = `<span>${n}</span><b>${bindLabel(type, m[a])}</b><em>${p ? "Remap" : ""}</em>`;
-    row.onmouseenter = row.onfocus = () => { sel = a; markSel(input); };
-    row.onclick = () => {
-      if (!input.pad()) return;
-      row.classList.add("listen"); row.querySelector("em").textContent = "Press a button…";
-      input.startListen(a, () => renderControls(input));
-    };
-    list.appendChild(row);
+  svg += PAD;
+  for (const [k, P] of Object.entries(PARTS)) {
+    const list = byPart[k], label = list ? list.map((x) => x.n).join(" · ") : "Not used";
+    const x = P.side === "l" ? L_CHIP : P.side === "r" ? R_CHIP : 450;
+    const lx = P.side === "l" ? L_CHIP - 30 : R_CHIP + 30;
+    const anchor = P.side === "l" ? "end" : "start";
+    const lab = P.side === "c" ? `<text class="lab" x="${x + 30}" y="${P.cy + 5}" style="text-anchor:start">${esc(label)}</text>` : `<text class="lab" x="${lx}" y="${P.cy + 5}" style="text-anchor:${anchor}">${esc(label)}</text>`;
+    svg += `<g class="chip${list ? "" : " unused"}" data-k="${k}" data-a="${list ? list[0].a : ""}" tabindex="0" role="button" aria-label="${esc(label)}">${chip(P, x, P.cy)}${lab}</g>`;
   }
-  // svg parts are clickable to remap the action bound there
-  document.querySelectorAll("#padSvgBox .pt").forEach((g) => (g.onclick = () => {
-    const k = g.dataset.p, hit = ACTIONS.find(([a]) => { const pk = partKey(m[a]); return pk === k || (k === "a0" && pk === "a1") || (k === "a2" && pk === "a3"); });
-    if (hit) { sel = hit[0]; const r = list.querySelector(`[data-a="${hit[0]}"]`); r && r.click(); }
-  }));
+  svg += `</svg>`;
+  $("padSvgBox").innerHTML = svg;
+  // bindings without a spot on the drawing (non-standard pads)
+  const extra = Object.entries(byPart).filter(([k]) => !PARTS[k]);
+  $("bindExtra").innerHTML = extra.length ? "Other bindings: " + extra.map(([k, l]) => `${esc(l.map((x) => x.n).join(", "))} → ${bindLabel(type, m[l[0].a])}`).join(" · ") : "";
+  // actions not bound anywhere can be assigned from this list
+  $("bindList").innerHTML = ACTIONS.map(([a, n]) => `<button class="bchip${sel === a ? " sel" : ""}" data-a="${a}">${esc(n.replace(" (axis)", ""))} <b>${bindLabel(type, m[a])}</b></button>`).join("");
+  const remap = (a, el) => {
+    if (!a) return;
+    sel = a;
+    if (!input.pad()) { markSel(input); return; }
+    el.classList.add("listen");
+    const lab = el.querySelector(".lab") || el; lab.textContent = "Press a button…";
+    input.startListen(a, () => renderControls(input));
+  };
+  document.querySelectorAll("#padSvgBox .chip").forEach((g) => {
+    g.onclick = () => remap(g.dataset.a, g);
+    g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.onclick(); } };
+    g.onmouseenter = g.onfocus = () => { sel = g.dataset.a || null; markSel(input, g.dataset.k); };
+  });
+  document.querySelectorAll("#bindList .bchip").forEach((b) => {
+    b.onclick = () => remap(b.dataset.a, b);
+    b.onmouseenter = b.onfocus = () => { sel = b.dataset.a; markSel(input); };
+  });
   const c = input.cfg;
   for (const [id, key] of [["cDead", "deadzone"], ["cLin", "steerLinearity"], ["cSens", "steerSens"], ["cTrig", "triggerDead"]]) {
     const el = $(id); el.value = c[key]; el.nextElementSibling.textContent = (+c[key]).toFixed(2);
@@ -102,30 +146,34 @@ function renderPad(input) {
   markSel(input);
 }
 
-function markSel(input) {
+function markSel(input, kForce) {
   const m = input.mapFor(input.pad());
-  let k = sel && partKey(m[sel]);
-  if (k === "a1") k = "a0"; if (k === "a3") k = "a2";
-  document.querySelectorAll("#padSvgBox .pt, #padSvgBox .co").forEach((g) => g.classList.toggle("sel", g.dataset.p === k || (g.classList.contains("co") && g.dataset.p === partKey(m[sel]))));
-  document.querySelectorAll("#bindList .brow").forEach((r) => r.classList.toggle("sel", r.dataset.a === sel));
+  const k = kForce || (sel && partKey(m[sel]));
+  document.querySelectorAll("#padSvgBox [data-k], #padSvgBox [data-p]").forEach((g) => g.classList.toggle("sel", (g.dataset.k || g.dataset.p) === k));
+  document.querySelectorAll("#bindList .bchip").forEach((r) => r.classList.toggle("sel", r.dataset.a === sel));
 }
 
 // live highlight of pressed buttons, triggers and sticks (called every frame while visible)
 export function tickControls(input) {
   if (tab !== "pad") return;
   const p = input.pad(); if (!p) return;
-  document.querySelectorAll("#padSvgBox .pt").forEach((g) => {
+  const val = (i) => { const b = p.buttons[i]; return b ? b.value || (b.pressed ? 1 : 0) : 0; };
+  document.querySelectorAll("#padSvgBox [data-p]").forEach((g) => {
     const k = g.dataset.p;
-    if (k[0] === "b") {
-      const b = p.buttons[+k.slice(1)]; const v = b ? b.value || (b.pressed ? 1 : 0) : 0;
-      g.classList.toggle("on", v > 0.3);
-      const f = g.querySelector(".fill"); if (f) { f.setAttribute("height", (v * 14).toFixed(1)); f.setAttribute("y", (76 - v * 14).toFixed(1)); }
-    } else {
+    if (k[0] === "b") g.classList.toggle("on", val(+k.slice(1)) > 0.3);
+    else {
       const i = +k.slice(1), ax = p.axes[i] || 0, ay = p.axes[i + 1] || 0;
-      const knob = g.querySelector(".knob"); if (knob) knob.setAttribute("transform", `translate(${(ax * 12).toFixed(1)} ${(ay * 12).toFixed(1)})`);
-      const stickBtn = p.buttons[i === 0 ? 10 : 11];
-      g.classList.toggle("on", Math.hypot(ax, ay) > 0.25 || !!(stickBtn && stickBtn.pressed));
+      const knob = g.querySelector(".knob"); if (knob) knob.setAttribute("transform", `translate(${(ax * 10).toFixed(1)} ${(ay * 10).toFixed(1)})`);
+      g.classList.toggle("on", Math.hypot(ax, ay) > 0.25 || val(i === 0 ? 10 : 11) > 0.5);
     }
+  });
+  for (const f of document.querySelectorAll("#padSvgBox .fill")) {
+    const v = val(+f.dataset.f.slice(1)); f.setAttribute("height", (v * 30).toFixed(1)); f.setAttribute("y", (118 - v * 30).toFixed(1));
+  }
+  document.querySelectorAll("#padSvgBox .chip").forEach((c) => {
+    const k = c.dataset.k; let on = false;
+    if (k[0] === "b") on = val(+k.slice(1)) > 0.3; else { const i = +k.slice(1); on = Math.hypot(p.axes[i] || 0, p.axes[i + 1] || 0) > 0.25; }
+    c.classList.toggle("on", on);
   });
 }
 

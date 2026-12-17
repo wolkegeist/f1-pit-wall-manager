@@ -7,7 +7,7 @@ import { TEAMS, DRIVERS, COMPOUNDS, SETUP_FIELDS, defaultSetup, team, driver } f
 import { buildCar, animateCar, setCompound } from "./carmodel.js";
 import { buildWorld, gridSlot, buildLineOverlay } from "./scene.js";
 import { Input, padType } from "./input.js";
-import { renderControls as drawControls, tickControls } from "./controls.js";
+import { renderControls as drawControls, tickControls, stepCtlTab } from "./controls.js";
 const renderControls = () => drawControls(input);
 import { Sound } from "./audio.js";
 import { openGarageUI, stepTab } from "./garage.js";
@@ -76,7 +76,7 @@ function currentPanel() {
 }
 function focusables() {
   const p = currentPanel(); if (!p) return [];
-  return [...p.querySelectorAll("button, input, select")].filter((e) => !e.disabled && e.offsetParent !== null);
+  return [...p.querySelectorAll("button, input, select, [tabindex]")].filter((e) => !e.disabled && e.offsetParent !== null);
 }
 function focusFirst() { requestAnimationFrame(() => { const f = focusables(); if (f.length && input.pad()) f[0].focus(); }); }
 function menuNav(nav) {
@@ -92,7 +92,7 @@ function menuNav(nav) {
     if (el.tagName === "SELECT") { el.selectedIndex = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + d)); el.dispatchEvent(new Event("change", { bubbles: true })); return; }
     f[(i + d + f.length) % f.length].focus(); return;
   }
-  if (nav.ok) { if (i < 0) { f[0].focus(); return; } if (el.type === "checkbox") { el.checked = !el.checked; el.dispatchEvent(new Event("change", { bubbles: true })); } else el.click(); return; }
+  if (nav.ok) { if (i < 0) { f[0].focus(); return; } if (el.tagName === "g") { el.dispatchEvent(new MouseEvent("click", { bubbles: true })); return; } if (el.type === "checkbox") { el.checked = !el.checked; el.dispatchEvent(new Event("change", { bubbles: true })); } else el.click(); return; }
   if (nav.back) { const b = currentPanel().querySelector("[data-back]"); if (b) b.click(); }
 }
 

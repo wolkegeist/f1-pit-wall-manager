@@ -193,26 +193,53 @@ tr.me td { background:#2a1418; } tr.inv td { color:var(--mut); text-decoration:l
 
 /* controls */
 .panel.wide { width:min(1200px,96vw); }
-.ctlgrid { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:20px; align-items:start; }
-.padsvg { width:100%; height:auto; }
-.padsvg .body { fill:#1a1e27; stroke:#596273; stroke-width:2; }
-.padsvg .pt path, .padsvg .pt rect, .padsvg .pt circle { fill:#232834; stroke:#7d8696; stroke-width:1.5; transition:fill .08s, stroke .08s; cursor:pointer; }
-.padsvg .pt .knob { fill:#2d3341; }
-.padsvg .pt .fill { fill:#ffd400; stroke:none; }
-.padsvg text { fill:#c9d0da; font-size:12px; font-weight:800; text-anchor:middle; pointer-events:none; }
-.padsvg .face[data-p=b0] circle { stroke:#3fbf5a; } .padsvg .face[data-p=b1] circle { stroke:#e5484d; } .padsvg .face[data-p=b2] circle { stroke:#3e8eed; } .padsvg .face[data-p=b3] circle { stroke:#f0c419; }
-.padsvg .pt.sel path, .padsvg .pt.sel rect, .padsvg .pt.sel circle { stroke:#ffd400; stroke-width:3; filter:drop-shadow(0 0 5px #ffd400); }
-.padsvg .pt.on path, .padsvg .pt.on rect:not(.fill), .padsvg .pt.on circle { fill:#ffd400; } .padsvg .pt.on text { fill:#111; }
-.padsvg .co path { stroke:#4a5263; stroke-width:1; fill:none; } .padsvg .co text { font-size:16px; font-weight:600; fill:#aab3c0; }
-.padsvg .co.sel path { stroke:#ffd400; } .padsvg .co.sel text { fill:#ffd400; }
-#bindList .brow { display:grid; grid-template-columns: 1fr 90px 110px; width:100%; text-align:left; gap:10px; align-items:center; padding:7px 10px; margin-bottom:4px; background:#141822; }
-#bindList .brow em { font-style:normal; color:var(--mut); text-align:right; font-size:12px; }
-#bindList .brow.sel { border-color:#ffd400; } #bindList .brow.listen { background:#3a3212; } #bindList .brow.listen em { color:#ffd400; }
+.ctl { background:#1f2124; }
+.cpanel { background:#2c2e32; border-color:#3a3d42; }
+.chead { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
+.chead h2 { margin:0; font-style:normal; text-transform:none; font-size:24px; }
+.chead .stabs { border:0; margin:0; }
+.cpanel .stab.on { color:#3ddc97; border-bottom-color:#3ddc97; }
+.cinfo { color:#9aa1ab; font-size:13px; margin:8px 0; }
+.padsvg { width:100%; height:auto; display:block; }
+.padsvg .shell { fill:#232528; stroke:#3ddc97; stroke-width:2.5; filter:drop-shadow(0 0 6px #3ddc9755); }
+.padsvg .shell.inner { fill:none; stroke-width:1.2; opacity:.6; filter:none; }
+.padsvg .trigger, .padsvg .bumper { fill:#26292d; stroke:#3ddc97; stroke-width:1.8; }
+.padsvg .pt circle, .padsvg .pt rect { fill:#1a1c1f; stroke:#5a6068; stroke-width:1.5; transition:fill .08s; }
+.padsvg .pt .knob { fill:#2b2e33; stroke:#8a919b; }
+.padsvg .hub { fill:#1a1c1f; }
+.padsvg .ico { fill:none; stroke:#e9ecef; stroke-width:1.6; }
+.padsvg text { fill:#f2f4f6; font-size:13px; font-weight:800; text-anchor:middle; pointer-events:none; }
+.padsvg .fill { fill:#3ddc97; opacity:.8; }
+.padsvg .lead { fill:none; stroke:#6b717a; stroke-width:1; stroke-dasharray:3 3; }
+.padsvg .lead.unused { opacity:.35; }
+.padsvg .chip { cursor:pointer; outline:none; }
+.padsvg .chip .cbg { fill:#1d1f22; stroke:#4a4f57; stroke-width:1.5; filter:drop-shadow(0 2px 2px #0008); }
+.padsvg .chip .arm { fill:#4a4f57; } .padsvg .chip .arm.on { fill:#f2f4f6; }
+.padsvg .chip .lab { font-size:14px; font-weight:500; fill:#c8cdd3; }
+.padsvg .chip.unused .lab { fill:#6b717a; font-style:italic; }
+.padsvg .chip.sel .cbg, .padsvg .chip:focus .cbg { stroke:#3ddc97; stroke-width:2.5; filter:drop-shadow(0 0 6px #3ddc97); }
+.padsvg .chip.sel .lab, .padsvg .chip:focus .lab { fill:#3ddc97; }
+.padsvg .chip.listen .lab { fill:#ffd400; } .padsvg .chip.listen .cbg { stroke:#ffd400; }
+.padsvg .chip.on .cbg { fill:#3ddc97; } .padsvg .chip.on text { fill:#111; }
+.padsvg .lead.sel { stroke:#3ddc97; stroke-width:1.6; opacity:1; }
+.padsvg .pt.sel circle, .padsvg .pt.sel rect { stroke:#3ddc97; stroke-width:2.5; }
+.padsvg .trigger.sel, .padsvg .bumper.sel { fill:#2f4a3d; }
+.padsvg .pt.on circle:not(.ico), .padsvg .pt.on rect { fill:#3ddc97; } .padsvg .pt.on text { fill:#111; }
+.padsvg .trigger.on, .padsvg .bumper.on { fill:#3ddc97; }
+.bchips { display:flex; flex-wrap:wrap; gap:6px; }
+.bchip { background:#232528; border-color:#3a3d42; font-size:13px; padding:7px 12px; } .bchip b { color:#3ddc97; margin-left:6px; }
+.bchip.sel, .bchip:focus { border-color:#3ddc97; } .bchip.listen { border-color:#ffd400; }
+.tune { margin-top:14px; } .tune summary { cursor:pointer; color:#c8cdd3; font-weight:700; margin-bottom:8px; }
+.cfoot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:18px; padding-top:14px; border-top:1px solid #3a3d42; }
+.cbtn { display:flex; align-items:center; gap:8px; font-weight:800; background:none; border:none; padding:6px; }
+.cbtn i { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#1d1f22; border:1px solid #4a4f57; font-style:normal; font-size:13px; }
+.cmid { display:flex; align-items:center; gap:14px; text-align:center; } .cmid b { display:block; } .cmid small { color:#9aa1ab; }
+.kb { background:#1d1f22; border:1px solid #4a4f57; border-radius:6px; padding:3px 8px; font-size:11px; font-weight:800; color:#c8cdd3; }
 .kblist { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 24px; }
-.krow { display:grid; grid-template-columns:1fr 110px 110px; gap:8px; align-items:center; padding:4px 0; border-bottom:1px solid #1c2230; }
-.kkey { font-family:ui-monospace,monospace; font-weight:700; color:#ffd36b; padding:7px; }
+.krow { display:grid; grid-template-columns:1fr 110px 110px; gap:8px; align-items:center; padding:4px 0; border-bottom:1px solid #3a3d42; }
+.kkey { font-family:ui-monospace,monospace; font-weight:700; color:#3ddc97; padding:7px; background:#232528; }
 .kkey.listen { background:#3a3212; color:#ffd400; }
-@media (max-width: 900px) { .ctlgrid, .kblist { grid-template-columns:1fr; } }
+@media (max-width: 900px) { .kblist { grid-template-columns:1fr; } .cmid small { display:none; } }
 @media (max-width: 800px) { .cards { grid-template-columns:repeat(2,1fr); } .garage, .grid2 { grid-template-columns:1fr; } .srow { grid-template-columns: 1fr 1fr 50px; } h1 { font-size:40px; } }
 </style>
 </head>
@@ -289,40 +316,41 @@ tr.me td { background:#2a1418; } tr.inv td { color:var(--mut); text-decoration:l
   <div id="gtoast" class="gtoast" hidden></div>
 </section>
 
-<section id="controls" class="screen" hidden>
-  <div class="panel wide">
-    <h2>Controls</h2>
-    <nav class="stabs" id="ctlTabs"><button class="stab" data-t="pad">Controller</button><button class="stab" data-t="kb">Keyboard</button></nav>
+<section id="controls" class="screen ctl" hidden>
+  <div class="panel wide cpanel">
+    <div class="chead"><h2>Controls</h2><nav class="stabs" id="ctlTabs"><button class="stab" data-t="pad">Controller</button><button class="stab" data-t="kb">Keyboard</button></nav></div>
     <div id="ctlPad">
-      <p id="padInfo" class="mut"></p>
-      <div class="ctlgrid">
-        <div id="padSvgBox"></div>
-        <div>
-          <div id="bindList"></div>
-          <div class="row" style="margin-top:10px"><button id="cReset">Reset to default</button><button id="cTest">Test vibration</button></div>
+      <p id="padInfo" class="cinfo"></p>
+      <div id="padSvgBox"></div>
+      <p id="bindExtra" class="cinfo"></p>
+      <h4>All actions</h4>
+      <div id="bindList" class="bchips"></div>
+      <details class="tune"><summary>Tuning and vibration</summary>
+        <div class="grid2">
+          <div>
+            <label class="slider"><span>Steering deadzone</span><input id="cDead" type="range" min="0" max="0.3" step="0.01"><output></output></label>
+            <label class="slider"><span>Steering linearity</span><input id="cLin" type="range" min="1" max="2.5" step="0.05"><output></output></label>
+            <label class="slider"><span>Steering sensitivity</span><input id="cSens" type="range" min="0.5" max="1.5" step="0.05"><output></output></label>
+          </div>
+          <div>
+            <label class="slider"><span>Trigger deadzone</span><input id="cTrig" type="range" min="0" max="0.3" step="0.01"><output></output></label>
+            <label class="check"><input type="checkbox" id="cVib"> Vibration</label>
+            <label class="check"><input type="checkbox" id="cInv"> Invert steering</label>
+            <div class="row"><button id="cReset">Reset to default</button><button id="cTest">Test vibration</button></div>
+          </div>
         </div>
-      </div>
-      <h4>Tuning</h4>
-      <div class="grid2">
-        <div>
-          <label class="slider"><span>Steering deadzone</span><input id="cDead" type="range" min="0" max="0.3" step="0.01"><output></output></label>
-          <label class="slider"><span>Steering linearity</span><input id="cLin" type="range" min="1" max="2.5" step="0.05"><output></output></label>
-          <label class="slider"><span>Steering sensitivity</span><input id="cSens" type="range" min="0.5" max="1.5" step="0.05"><output></output></label>
-        </div>
-        <div>
-          <label class="slider"><span>Trigger deadzone</span><input id="cTrig" type="range" min="0" max="0.3" step="0.01"><output></output></label>
-          <label class="check"><input type="checkbox" id="cVib"> Vibration</label>
-          <label class="check"><input type="checkbox" id="cInv"> Invert steering</label>
-        </div>
-      </div>
-      <p class="mut">DS4, DualSense, Xbox and most third-party pads use the browser's standard layout shown here (PlayStation: ✕ = A, ○ = B, □ = X, △ = Y, L1/R1/L2/R2 = LB/RB/LT/RT). Click an action or a part of the pad, then press the button you want. Mappings are saved per controller.</p>
+      </details>
     </div>
     <div id="ctlKb" hidden>
-      <p class="mut">Click a key slot, then press the key you want. Each action has two slots. Esc always pauses.</p>
+      <p class="cinfo">Click a key slot, then press the key you want. Each action has two slots. Esc always pauses.</p>
       <div id="kbList" class="kblist"></div>
       <div class="row" style="margin-top:10px"><button id="kReset">Reset keyboard to default</button></div>
     </div>
-    <div class="actions"><button data-back="menu">Back</button></div>
+    <footer class="cfoot">
+      <button data-back="menu" class="cbtn"><i>B</i> Back</button>
+      <div class="cmid"><span class="kb">LB</span><div><b>Default driving controls</b><small>Choose an action, then press the button you want</small></div><span class="kb">RB</span></div>
+      <span class="cbtn">Edit <i>A</i></span>
+    </footer>
   </div>
 </section>
 
